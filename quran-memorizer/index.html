@@ -85,6 +85,7 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 #pageNo{width:76px}
 .w{cursor:pointer;border-radius:6px;padding:0 2px;transition:color .15s,background .15s}
 .w.now{background:var(--playing)}
+.w.rd{background:var(--playing);outline:2px solid var(--gold)}
 .w.ok{color:var(--accent)}
 .w.miss{color:#c0392b;text-decoration:underline wavy #c0392b 1px;text-underline-offset:.35em}
 .w.cur{outline:2px solid var(--gold);outline-offset:1px}
@@ -204,6 +205,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
       <button id="stop">■ Stop</button>
       <label>Repeat each ayah <select id="repeat"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>×</label>
       <label><input type="checkbox" id="loop"> Loop</label>
+      <label title="When the page or range finishes, move to the next one and keep playing"><input type="checkbox" id="cont"> Continuous</label>
       <label>Reciter <select id="reciter"></select></label>
       <label>Translation <select id="showTr">
         <option value="">Off</option>
@@ -281,7 +283,7 @@ for (const m of D.mushafs){
 }
 const pageOfAyah = (m, g) => lastLE(m.starts, AOFF[m.text][g]);
 
-let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, tr:false, seed:1, check:'normal', done:{}, pdone:{} };
+let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, cont:false, tr:false, seed:1, check:'normal', done:{}, pdone:{} };
 try {
   Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const old = JSON.parse(localStorage.getItem('baqarah-memorizer-v1') || 'null');   // marks from the Al-Baqarah-only version
@@ -375,7 +377,7 @@ function render(){
   }
   $('fade').value = S.fade; $('fadeVal').textContent = S.fade + '%';
   $('size').value = S.size; $('repeat').value = S.repeat; $('check').value = S.check || 'normal';
-  $('loop').checked = S.loop; $('showTr').value = S.tr; $('reciter').value = S.reciter;
+  $('loop').checked = S.loop; $('cont').checked = !!S.cont; $('showTr').value = S.tr; $('reciter').value = S.reciter;
   document.documentElement.style.setProperty('--fs', S.size + 'px');
   document.documentElement.style.setProperty('--lh', S.lh); $('lh').value = S.lh;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
@@ -542,7 +544,7 @@ const RECITERS = [
 if (!RECITERS.some(r => r[0] === S.reciter)) S.reciter = RECITERS[0][0];
 const pad3 = n => String(n).padStart(3, '0');
 const srcFor = g => `https://everyayah.com/data/${S.reciter}/${pad3(surahOf(g))}${pad3(ayahNo(g))}.mp3`;
-const clearPlaying = () => document.querySelectorAll('.playing,.now').forEach(e => e.classList.remove('playing', 'now'));
+const clearPlaying = () => document.querySelectorAll('.playing,.now,.rd').forEach(e => e.classList.remove('playing', 'now', 'rd'));
 function play(ayahs){
   queue = []; ayahs.forEach(g => { for (let i = 0; i < S.repeat; i++) queue.push(g); });
   qi = 0; playCurrent();
@@ -550,15 +552,52 @@ function play(ayahs){
 function playCurrent(){
   clearPlaying();
   if (qi >= queue.length){
-    if (S.loop && queue.length){ qi = 0; } else { queue = []; return; }
+    if (S.loop && queue.length){ qi = 0; }
+    else if (S.cont && queue.length && queue[queue.length - 1] < TOTAL - 1){ playOn(queue[queue.length - 1]); return; }
+    else { queue = []; follow = null; return; }
   }
   const g = queue[qi], card = $('a' + g);
   if (card){ card.classList.add('playing'); card.scrollIntoView({block:'nearest', behavior:'smooth'}); }
   else document.querySelectorAll(`.page .w[data-g="${g}"]`).forEach(w => w.classList.add('now'));
+  setFollow(g);
   audio.src = srcFor(g);
   audio.play().catch(() => { stop(); });
 }
-function stop(){ queue = []; audio.pause(); clearPlaying(); }
+// continuous play: open the next page (or the next range of ayahs) and carry on after the ayah just heard
+function playOn(last){
+  const a = [];
+  if (S.view === 'page'){
+    const m = mushaf(); let k = S.page + 1;
+    while (k < m.pg.length && m.pg[k].to <= last) k++;
+    if (k >= m.pg.length){ stop(); return; }
+    setPage(k);
+    for (let g = Math.max(last + 1, m.pg[k].from); g <= m.pg[k].to; g++) a.push(g);
+  } else {
+    shift(1);
+    for (let g = S.from; g <= S.to; g++) a.push(g);
+  }
+  play(a);
+}
+// the word being recited: there is no word timing in the audio, so the place is estimated from the length of each word
+let follow = null;
+function setFollow(g){
+  const els = [...($('a' + g) || document).querySelectorAll(`.w[data-g="${g}"]`)];
+  let t = 0;
+  const cum = els.map(e => { const x = e.textContent; t += (x.match(/[\u0621-\u064A\u0671-\u06D3]/g) || []).length + 2 * (x.match(/\u0653/g) || []).length; return t; });
+  follow = els.length && t ? {els, cum, tot: t, k: -1} : null;
+}
+audio.addEventListener('timeupdate', () => {
+  const f = follow;
+  if (!f || !queue.length || !(audio.duration > 0)) return;
+  const x = Math.min(.999, audio.currentTime / audio.duration) * f.tot;
+  let k = 0; while (k < f.els.length - 1 && f.cum[k] <= x) k++;
+  if (k === f.k) return;
+  if (f.k >= 0) f.els[f.k].classList.remove('rd');
+  f.k = k; const e = f.els[k]; e.classList.add('rd');
+  const r = e.getBoundingClientRect();
+  if (r.top < 110 || r.bottom > innerHeight - 90) e.scrollIntoView({block: 'center', behavior: 'smooth'});
+});
+function stop(){ queue = []; follow = null; audio.pause(); clearPlaying(); }
 audio.addEventListener('ended', () => { qi++; playCurrent(); });
 audio.addEventListener('error', () => { if (queue.length){ stop(); alert('Could not load the recitation audio. Check your internet connection.'); } });
 
@@ -917,6 +956,7 @@ function startRecite(){
   $('repeat').onchange = e => { S.repeat = +e.target.value; save(); };
   $('check').onchange = e => { S.check = LEVEL = e.target.value; save(); };
   $('loop').onchange = e => { S.loop = e.target.checked; save(); };
+  $('cont').onchange = e => { S.cont = e.target.checked; save(); };
   $('showTr').onchange = e => { S.tr = e.target.value; render(); };
   $('reciter').onchange = e => { S.reciter = e.target.value; save(); if (queue.length) playCurrent(); };
   $('playAll').onclick = () => {
