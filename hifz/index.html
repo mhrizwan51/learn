@@ -206,6 +206,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
       <label>Repeat each ayah <select id="repeat"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>×</label>
       <label><input type="checkbox" id="loop"> Loop</label>
       <label title="When the page or range finishes, move to the next one and keep playing"><input type="checkbox" id="cont"> Continuous</label>
+      <label title="While the recitation plays, uncover the hidden words one by one as they are recited (the timing is approximate)"><input type="checkbox" id="rev"> Reveal as it plays</label>
       <label>Reciter <select id="reciter"></select></label>
       <label>Translation <select id="showTr">
         <option value="">Off</option>
@@ -283,7 +284,7 @@ for (const m of D.mushafs){
 }
 const pageOfAyah = (m, g) => lastLE(m.starts, AOFF[m.text][g]);
 
-let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, cont:false, tr:false, seed:1, check:'normal', done:{}, pdone:{} };
+let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, cont:false, rev:false, tr:false, seed:1, check:'normal', done:{}, pdone:{} };
 try {
   Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const old = JSON.parse(localStorage.getItem('baqarah-memorizer-v1') || 'null');   // marks from the Al-Baqarah-only version
@@ -377,7 +378,7 @@ function render(){
   }
   $('fade').value = S.fade; $('fadeVal').textContent = S.fade + '%';
   $('size').value = S.size; $('repeat').value = S.repeat; $('check').value = S.check || 'normal';
-  $('loop').checked = S.loop; $('cont').checked = !!S.cont; $('showTr').value = S.tr; $('reciter').value = S.reciter;
+  $('loop').checked = S.loop; $('cont').checked = !!S.cont; $('rev').checked = !!S.rev; $('showTr').value = S.tr; $('reciter').value = S.reciter;
   document.documentElement.style.setProperty('--fs', S.size + 'px');
   document.documentElement.style.setProperty('--lh', S.lh); $('lh').value = S.lh;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
@@ -579,12 +580,13 @@ function playOn(last){
   play(a);
 }
 // the word being recited: there is no word timing in the audio, so the place is estimated from the length of each word
-let follow = null;
+let follow = null, rf = null;
+audio.addEventListener('ended', () => { if (S.rev && rf) rf.els.forEach(e => e.classList.remove('h')); });
 function setFollow(g){
   const els = [...($('a' + g) || document).querySelectorAll(`.w[data-g="${g}"]`)];
   let t = 0;
   const cum = els.map(e => { const x = e.textContent; t += (x.match(/[\u0621-\u064A\u0671-\u06D3]/g) || []).length + 2 * (x.match(/\u0653/g) || []).length; return t; });
-  follow = els.length && t ? {els, cum, tot: t, k: -1} : null;
+  follow = rf = els.length && t ? {els, cum, tot: t, k: -1} : null;
 }
 audio.addEventListener('timeupdate', () => {
   const f = follow;
@@ -593,6 +595,7 @@ audio.addEventListener('timeupdate', () => {
   let k = 0; while (k < f.els.length - 1 && f.cum[k] <= x) k++;
   if (k === f.k) return;
   if (f.k >= 0) f.els[f.k].classList.remove('rd');
+  if (S.rev) for (let j = Math.max(0, f.k); j <= k; j++) f.els[j].classList.remove('h');
   f.k = k; const e = f.els[k]; e.classList.add('rd');
   const r = e.getBoundingClientRect();
   if (r.top < 110 || r.bottom > innerHeight - 90) e.scrollIntoView({block: 'center', behavior: 'smooth'});
@@ -957,6 +960,7 @@ function startRecite(){
   $('check').onchange = e => { S.check = LEVEL = e.target.value; save(); };
   $('loop').onchange = e => { S.loop = e.target.checked; save(); };
   $('cont').onchange = e => { S.cont = e.target.checked; save(); };
+  $('rev').onchange = e => { S.rev = e.target.checked; save(); };
   $('showTr').onchange = e => { S.tr = e.target.value; render(); };
   $('reciter').onchange = e => { S.reciter = e.target.value; save(); if (queue.length) playCurrent(); };
   $('playAll').onclick = () => {
