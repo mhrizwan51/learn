@@ -208,6 +208,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
       <label title="When the page or range finishes, move to the next one and keep playing"><input type="checkbox" id="cont"> Continuous</label>
       <label title="While the recitation plays, uncover the hidden words one by one as they are recited (the timing is approximate)"><input type="checkbox" id="rev"> Reveal as it plays</label>
       <label>Reciter <select id="reciter"></select></label>
+      <label title="Playback speed; the reciter's pitch stays the same">Speed <select id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
       <label>Translation <select id="showTr">
         <option value="">Off</option>
         <option value="ur.maududi">Urdu — Maududi</option>
@@ -284,7 +285,7 @@ for (const m of D.mushafs){
 }
 const pageOfAyah = (m, g) => lastLE(m.starts, AOFF[m.text][g]);
 
-let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, cont:false, rev:false, tr:false, seed:1, check:'normal', done:{}, pdone:{} };
+let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, cont:false, rev:false, speed:1, tr:false, seed:1, check:'normal', done:{}, pdone:{} };
 try {
   Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const old = JSON.parse(localStorage.getItem('baqarah-memorizer-v1') || 'null');   // marks from the Al-Baqarah-only version
@@ -378,7 +379,7 @@ function render(){
   }
   $('fade').value = S.fade; $('fadeVal').textContent = S.fade + '%';
   $('size').value = S.size; $('repeat').value = S.repeat; $('check').value = S.check || 'normal';
-  $('loop').checked = S.loop; $('cont').checked = !!S.cont; $('rev').checked = !!S.rev; $('showTr').value = S.tr; $('reciter').value = S.reciter;
+  $('loop').checked = S.loop; $('cont').checked = !!S.cont; $('rev').checked = !!S.rev; $('speed').value = S.speed || 1; setSpeed(); $('showTr').value = S.tr; $('reciter').value = S.reciter;
   document.documentElement.style.setProperty('--fs', S.size + 'px');
   document.documentElement.style.setProperty('--lh', S.lh); $('lh').value = S.lh;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
@@ -561,7 +562,7 @@ function playCurrent(){
   if (card){ card.classList.add('playing'); card.scrollIntoView({block:'nearest', behavior:'smooth'}); }
   else document.querySelectorAll(`.page .w[data-g="${g}"]`).forEach(w => w.classList.add('now'));
   setFollow(g);
-  audio.src = srcFor(g);
+  audio.src = srcFor(g); setSpeed();
   audio.play().catch(() => { stop(); });
 }
 // continuous play: open the next page (or the next range of ayahs) and carry on after the ayah just heard
@@ -580,6 +581,7 @@ function playOn(last){
   play(a);
 }
 // the word being recited: there is no word timing in the audio, so the place is estimated from the length of each word
+function setSpeed(){ audio.preservesPitch = true; audio.defaultPlaybackRate = audio.playbackRate = S.speed || 1; }
 let follow = null, rf = null;
 audio.addEventListener('ended', () => { if (S.rev && rf) rf.els.forEach(e => e.classList.remove('h')); });
 function setFollow(g){
@@ -961,6 +963,7 @@ function startRecite(){
   $('loop').onchange = e => { S.loop = e.target.checked; save(); };
   $('cont').onchange = e => { S.cont = e.target.checked; save(); };
   $('rev').onchange = e => { S.rev = e.target.checked; save(); };
+  $('speed').onchange = e => { S.speed = +e.target.value; setSpeed(); save(); };
   $('showTr').onchange = e => { S.tr = e.target.value; render(); };
   $('reciter').onchange = e => { S.reciter = e.target.value; save(); if (queue.length) playCurrent(); };
   $('playAll').onclick = () => {
