@@ -584,7 +584,7 @@ function playOn(last){
 // the word being recited: there is no word timing in the audio, so the place is estimated from the length of each word
 function setSpeed(){ audio.preservesPitch = true; audio.defaultPlaybackRate = audio.playbackRate = S.speed || 1; }
 let follow = null, rf = null, holdScroll = 0;
-['touchmove', 'wheel'].forEach(ev => addEventListener(ev, () => { holdScroll = Date.now() + 8000; }, {passive: true}));
+['touchmove', 'wheel'].forEach(ev => addEventListener(ev, () => { holdScroll = Date.now() + 4000; }, {passive: true}));
 audio.addEventListener('ended', () => { if (S.rev && rf) rf.els.forEach(e => e.classList.remove('h')); });
 function setFollow(g){
   const els = [...($('a' + g) || document).querySelectorAll(`.w[data-g="${g}"]`)];
