@@ -45,7 +45,7 @@ html{scroll-padding-top:64px}
 #mini .sp{flex:1}
 @media (min-width:760px){body.haslog #mini{right:330px}}
 @media (max-width:1240px){body.haslog #mini .lbl{display:none}body.haslog #mini .box{flex-wrap:nowrap}}
-@media (max-width:620px){#mini .stat,#mini .lbl{display:none}#mini .in{padding:4px 8px}#mini .box{gap:4px;padding:5px 6px;flex-wrap:nowrap}#mini button{padding:4px 8px}#mini .sp{display:none}}
+@media (max-width:620px){#mini .stat,#mini .lbl{display:none}#mini .in{padding:4px 8px}#mini .box{gap:4px;padding:5px 6px;flex-wrap:wrap;justify-content:center}#mini button{padding:5px 9px}#mini .loc{font-size:12px}#mini .sp{display:none}}
 .controls{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 @media (max-width:700px){.controls{position:static}.ayah{scroll-margin-top:12px}}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -583,7 +583,8 @@ function playOn(last){
 }
 // the word being recited: there is no word timing in the audio, so the place is estimated from the length of each word
 function setSpeed(){ audio.preservesPitch = true; audio.defaultPlaybackRate = audio.playbackRate = S.speed || 1; }
-let follow = null, rf = null;
+let follow = null, rf = null, holdScroll = 0;
+['touchmove', 'wheel'].forEach(ev => addEventListener(ev, () => { holdScroll = Date.now() + 8000; }, {passive: true}));
 audio.addEventListener('ended', () => { if (S.rev && rf) rf.els.forEach(e => e.classList.remove('h')); });
 function setFollow(g){
   const els = [...($('a' + g) || document).querySelectorAll(`.w[data-g="${g}"]`)];
@@ -601,7 +602,8 @@ audio.addEventListener('timeupdate', () => {
   if (S.rev) for (let j = Math.max(0, f.k); j <= k; j++) f.els[j].classList.remove('h');
   f.k = k; const e = f.els[k]; e.classList.add('rd');
   const r = e.getBoundingClientRect();
-  if (r.top < 110 || r.bottom > innerHeight - 90) e.scrollIntoView({block: 'center', behavior: 'smooth'});
+  const top = ($('mini').classList.contains('on') ? $('mini').getBoundingClientRect().bottom : 0) + 40;
+  if (Date.now() > holdScroll && (r.top < top || r.bottom > innerHeight - 90)) e.scrollIntoView({block: 'center', behavior: 'smooth'});
 });
 function stop(){ queue = []; follow = null; audio.pause(); clearPlaying(); }
 audio.addEventListener('ended', () => { qi++; playCurrent(); });
@@ -978,7 +980,7 @@ function startRecite(){
   const mirror = () => { const on = $('recite').classList.contains('on'); $('miniRecite').innerHTML = on ? '■<span class="lbl"> Stop reciting</span>' : '🎙<span class="lbl"> Recite</span>'; $('miniRecite').classList.toggle('on', on); };
   new MutationObserver(mirror).observe($('recite'), {attributes: true, childList: true, characterData: true, subtree: true}); mirror();
   new IntersectionObserver(([en]) => $('mini').classList.toggle('on', !en.isIntersecting && en.boundingClientRect.top < 0))
-    .observe(document.querySelector('.controls'));
+    .observe($('playAll'));
   $('prevSet').onclick = () => shift(-1);
   $('nextSet').onclick = () => shift(1);
 
