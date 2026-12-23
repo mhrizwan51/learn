@@ -139,6 +139,38 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
 .tip{font-size:12.5px;line-height:1.6;color:var(--accent);background:var(--soft);border-left:3px solid var(--accent);border-radius:6px;padding:6px 10px;margin:4px 0}
 .tip .lbl0{font-weight:700}
 footer{max-width:900px;margin:0 auto;padding:0 16px 40px;font-size:12px;color:var(--muted)}
+/* first-letter mode: the first letter stays, the rest of the word is covered */
+.w.fl.h{color:inherit;background:none}
+.w.fl.h .rest{color:transparent;background:var(--hide);border-radius:6px}
+.w.wk{text-decoration:underline dotted #b7791f 2px;text-underline-offset:.4em}
+/* today's plan, weak ayahs and the progress map */
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 14px}
+.plan summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:14.5px}
+.plan h3{font-size:13.5px;margin:10px 0 6px}.plan p{font-size:13px;color:var(--muted);margin:4px 0 8px}
+.plan .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.plan .chip{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.plan .chip button{border:0;border-radius:0;background:var(--bg);font-size:13px;padding:5px 9px}
+.plan .chip button + button{border-left:1px solid var(--line);color:var(--accent);font-weight:600}
+.plan .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(11px,1fr));gap:2px;direction:rtl;margin:0 0 6px}
+.plan .map i{aspect-ratio:1;border-radius:2px;background:var(--line);cursor:pointer}
+.plan .map i.d{background:var(--accent)}.plan .map i.p{background:var(--gold)}.plan .map i.due{box-shadow:0 0 0 1.5px #c0392b}.plan .map i.cur{box-shadow:0 0 0 2px var(--ink)}
+.plan .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);padding-bottom:12px}
+.plan .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--line);vertical-align:-1px}
+.ctlDone,#ctlShade{display:none}
+@media (max-width:699px){
+  body.phone main{display:flex;flex-direction:column;padding-bottom:150px}
+  body.phone main>*{order:1}body.phone .tip{order:3}body.phone .nav{order:2}
+  body.phone .controls{display:none}
+  body.phone.showctl .controls{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:12;margin:0;max-height:82vh;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 30px rgba(0,0,0,.25)}
+  body.phone.showctl #ctlShade{display:block;position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.35)}
+  body.phone .ctlDone{display:block;justify-self:end;color:var(--accent);font-weight:650;border:0;background:none;font-size:16px;padding:4px 6px}
+  body.phone #mini{top:auto;bottom:0;transform:none;pointer-events:auto}
+  body.phone #mini .box{border-top:1px solid var(--line);border-radius:12px 12px 0 0;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 12px rgba(0,0,0,.1)}
+  body.phone #mini button{min-height:40px;min-width:40px}
+  body.phone #mini #recRow{padding:6px 8px 0;background:var(--panel)}
+  body.phone header{padding:10px 16px 4px}body.phone header .ar{font-size:22px}body.phone header h1{font-size:18px}
+  body.phone #recLog{bottom:64px}
+}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px ui-monospace,monospace;background:var(--bg)}
 </style>
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-180.png">
@@ -164,6 +196,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </div></div></div>
 <main>
   <section class="controls">
+    <button class="ctlDone" id="ctlDone" type="button">Done</button>
     <div class="row">
       <div class="seg" id="views">
         <button data-v="page" title="Study a full page, line by line as printed">Mushaf page</button>
@@ -188,6 +221,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
         <button data-m="read" title="Full text visible">Read</button>
         <button data-m="fade" title="Hide a share of the words">Fade</button>
         <button data-m="first" title="Only the first word of each ayah">First word</button>
+        <button data-m="letter" title="Only the first letter of each word">First letter</button>
         <button data-m="hidden" title="Everything hidden — recite, then check">Test</button>
       </div>
       <label id="fadeWrap">Hidden <input type="range" id="fade" min="10" max="90" step="10"> <span id="fadeVal"></span></label>
@@ -208,6 +242,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
       <button id="playAll">▶ Play</button>
       <button id="stop">■ Stop</button>
       <label>Repeat each ayah <select id="repeat"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select>×</label>
+      <label title="After each ayah the reciter waits, so that you can repeat it aloud">Pause to repeat <select id="gap"><option value="0">Off</option><option value="1">As long as the ayah</option><option value="1.5">1.5 × the ayah</option><option value="2">Twice the ayah</option></select></label>
       <label><input type="checkbox" id="loop"> Loop</label>
       <label title="When the page or range finishes, move to the next one and keep playing"><input type="checkbox" id="cont"> Continuous</label>
       <label title="While the recitation plays, uncover the hidden words one by one as they are recited (the timing is approximate)"><input type="checkbox" id="rev"> Reveal as it plays</label>
@@ -225,7 +260,18 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
     </div>
   </section>
 
-  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it, or tap an <b>ayah number</b> to reveal that whole ayah. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
+  <details class="plan" id="plan"><summary id="planSum">Today's plan</summary><div id="planBody"></div>
+    <div class="row" style="padding-bottom:12px">
+      <label title="Underline the words you got wrong in Recite &amp; check"><input type="checkbox" id="weakShow"> Underline my weak words</label>
+      <label>Revise up to <select id="quota"><option>3</option><option>5</option><option>10</option><option>20</option></select> older pages a day</label>
+      <button id="copyLink" title="Copy a link that opens the Memorizer at this place">Copy link to this place</button>
+      <button id="expBtn" title="Save your marks, revision dates and weak words as a file">Export progress</button>
+      <button id="impBtn" title="Add the progress saved in a file from another device">Import progress</button><input type="file" id="impFile" accept="application/json,.json" hidden>
+    </div>
+  </details>
+  <div id="ctlShade"></div>
+
+  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it, or tap an <b>ayah number</b> to reveal that whole ayah. <b>Today's plan</b> lists your new lesson, the pages due for revision and the ayahs where you slipped. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
 
   <div id="list"></div>
 
@@ -289,7 +335,7 @@ for (const m of D.mushafs){
 }
 const pageOfAyah = (m, g) => lastLE(m.starts, AOFF[m.text][g]);
 
-let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, cont:false, rev:false, speed:1, tr:false, seed:1, check:'normal', done:{}, pdone:{} };
+let S = { mushaf:'madani', view:'page', page:0, from:0, to:4, mode:'read', fade:40, size:30, lh:2.3, repeat:1, loop:false, cont:false, rev:false, speed:1, tr:false, seed:1, check:'normal', done:{}, pdone:{}, gap:0, weakShow:true, quota:5, dt:{}, rv:{}, weak:{} };
 try {
   Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const old = JSON.parse(localStorage.getItem('baqarah-memorizer-v1') || 'null');   // marks from the Al-Baqarah-only version
@@ -299,6 +345,7 @@ try {
 S.tr = S.tr === true ? 'en.sahih' : (S.tr || '');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
 const mushaf = () => D.mushafs.find(m => m.id === S.mushaf) || D.mushafs[0];
+const TODAY = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); };   // local day number
 const here = () => S.view === 'page' ? mushaf().pg[S.page].from : S.from;     // ayah the reader is at
 
 const TR = {};   // translation per edition and surah: array, 'loading' or 'failed'
@@ -312,16 +359,22 @@ function hash(a, b, c){            // small deterministic hash -> 0..99
 }
 function isHidden(g, i, cue){
   if (S.mode === 'read') return false;
-  if (S.mode === 'hidden') return true;
+  if (S.mode === 'hidden' || S.mode === 'letter') return true;
   if (S.mode === 'first') return i > 0 && !cue;
   return hash(S.seed, g, i) < S.fade;
 }
 function tokenEl(script, g, i, cue){
   const s = document.createElement('span');
   if (i >= 0){
-    s.className = 'w' + (isHidden(g, i, cue) ? ' h' : '');
-    s.dataset.g = g;
-    s.textContent = words(script, g)[i];
+    const wd = words(script, g)[i], wk = S.weakShow && S.weak[g] && S.weak[g].w[i];
+    s.className = 'w' + (isHidden(g, i, cue) ? ' h' : '') + (wk ? ' wk' : '');
+    s.dataset.g = g; s.dataset.i = i;
+    const m = S.mode === 'letter' && !(cue && i === 0) && /^(.[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]*)(.+)$/su.exec(wd);
+    if (m){          // the joiner keeps both halves in their joined shapes
+      s.classList.add('fl');
+      const r = document.createElement('span'); r.className = 'rest'; r.textContent = '\u200D' + m[2];
+      s.append(m[1] + '\u200D', r);
+    } else { s.textContent = wd; if (S.mode === 'letter') s.classList.remove('h'); }
   } else {
     s.className = 'num'; s.dataset.g = g; s.title = 'Reveal or hide this ayah';
     if (script !== 'uth') s.textContent = END[script][g];        // the font draws the numbered ayah roundel
@@ -383,6 +436,7 @@ function render(){
   }
   $('fade').value = S.fade; $('fadeVal').textContent = S.fade + '%';
   $('size').value = S.size; $('repeat').value = S.repeat; $('check').value = S.check || 'normal';
+  $('gap').value = S.gap || 0; $('weakShow').checked = !!S.weakShow; $('quota').value = S.quota || 5;
   $('loop').checked = S.loop; $('cont').checked = !!S.cont; $('rev').checked = !!S.rev; $('speed').value = S.speed || 1; setSpeed(); $('showTr').value = S.tr; $('reciter').value = S.reciter;
   document.documentElement.style.setProperty('--fs', S.size + 'px');
   document.documentElement.style.setProperty('--lh', S.lh); $('lh').value = S.lh;
@@ -400,6 +454,8 @@ function render(){
   updateProgress();
   save();
   if (pageView) fit();
+  planRender();
+  try { const a = pageView ? pageAnchor(m, m.pg[S.page]) : S.from; history.replaceState(null, '', '#' + surahOf(a) + '-' + ayahNo(a)); } catch(e){}
   const name = D.surahs[s - 1][0];
   $('miniLoc').innerHTML = pageView ? `Page ${m.pg[pidx].no}<span class="lbl"> · ${name}</span>` : `<span class="lbl">${name} </span>${s}:${S.from - SSTART[s-1] + 1}–${S.to - SSTART[s-1] + 1}`;
   document.querySelectorAll('#mini [data-to="next"], #mini [data-to="rehide"]').forEach(b => b.style.display = S.mode === 'read' ? 'none' : '');
@@ -492,6 +548,75 @@ function fit(){
   const nat = lines.map(l => { let w = 0; for (const c of l.children) w += c.getBoundingClientRect().width; return w; });
   const widest = Math.max(...nat);
   lines.forEach((l, k) => l.classList.toggle('short', nat[k] < widest * 0.72));
+}
+
+// ---------- today's plan: new lesson, revision that is due, weak ayahs, progress map ----------
+const IV = [2, 4, 7, 14, 30];                  // days until an older page is due again; it grows with every revision
+function pageState(m, k){
+  const p = m.pg[k], o = AOFF[m.text]; let n = 0, d = 0, dt = 0;
+  for (let g = p.from; g <= p.to; g++){
+    if (p.from !== p.to && !(o[g] >= p.a && o[g + 1] <= p.b)) continue;      // an ayah that runs over to another page counts there
+    n++; if (S.done[g]){ d++; dt = Math.max(dt, S.dt[g] || 0); }
+  }
+  const rv = S.rv[m.id + ':' + p.no] || { last: dt, n: 0 };
+  return { k, n, d, dt, rv, full: n > 0 && d === n };
+}
+function plan(){
+  const m = mushaf(), t = TODAY(), st = m.pg.map((_, k) => pageState(m, k));
+  const mem = st.filter(x => x.full), recent = [], older = [];
+  for (const x of mem){
+    if (t - x.dt <= 6){ if (x.rv.last < t && x.dt < t) recent.push(x); }
+    else if (t - x.rv.last >= IV[Math.min(x.rv.n, IV.length - 1)]) older.push(x);
+  }
+  older.sort((a, b) => a.rv.last - b.rv.last || a.k - b.k);
+  let next = null;
+  if (mem.length){ const last = mem.reduce((a, b) => (b.dt > a.dt || (b.dt === a.dt && b.k > a.k)) ? b : a); next = st.slice(last.k + 1).find(x => !x.full) || st.find(x => !x.full) || null; }
+  return { m, st, mem, recent, older, next, due: new Set([...recent, ...older].map(x => x.k)) };
+}
+const pageName = (m, k) => `Page ${m.pg[k].no} · ${D.surahs[surahOf(pageAnchor(m, m.pg[k])) - 1][0]}`;
+function planRender(){
+  const P = plan(), m = P.m, q = S.quota || 5, chip = x => `<span class="chip"><button data-pg="${x.k}">${pageName(m, x.k)}</button><button data-rv="${x.k}" title="Mark this page as revised today">✓ Revised</button></span>`;
+  const weak = Object.keys(S.weak).map(Number).filter(g => S.weak[g].n > 0).sort((a, b) => S.weak[b].n - S.weak[a].n);
+  const todo = P.recent.length + Math.min(q, P.older.length);
+  $('planSum').textContent = `Today's plan: ` + (P.mem.length ? `${todo ? todo + (todo === 1 ? ' page' : ' pages') + ' to revise' : 'no revision due'}${P.next ? ' · new lesson: page ' + m.pg[P.next.k].no : ''}${weak.length ? ' · ' + weak.length + (weak.length === 1 ? ' weak ayah' : ' weak ayahs') : ''}` : 'mark what you have memorized to start');
+  let h = '';
+  if (!P.mem.length) h += `<p>Tap <b>✓ Page memorized</b> under a page (or <b>✓ Memorized</b> under an ayah) for everything you already know. The plan then gives a new lesson and the pages to revise each day.</p>`;
+  else {
+    h += `<h3>New lesson</h3>` + (P.next ? `<div class="chips"><span class="chip"><button data-pg="${P.next.k}">${pageName(m, P.next.k)}</button></span></div>` : `<p>Every page of this mushaf is marked as memorized.</p>`);
+    h += `<h3>Recent lessons, revise daily for a week</h3>` + (P.recent.length ? `<div class="chips">${P.recent.map(chip).join('')}</div>` : `<p>None due today.</p>`);
+    h += `<h3>Older pages due</h3>` + (P.older.length ? `<div class="chips">${P.older.slice(0, q).map(chip).join('')}</div>` + (P.older.length > q ? `<p>${P.older.length - q} more are waiting; they come up on the following days.</p>` : '') : `<p>None due today. A revised page comes back after 2, 4, 7, 14 and then every 30 days.</p>`);
+  }
+  if (weak.length) h += `<h3>Ayahs where you slipped in Recite &amp; check</h3><div class="chips">${weak.slice(0, 12).map(g => `<span class="chip"><button data-ay="${g}">${D.surahs[surahOf(g) - 1][0]} ${ref(g)} · ${S.weak[g].n}</button></span>`).join('')}</div><p>The number is how many slips are recorded. It goes down each time you recite the ayah without a mistake.</p>`;
+  const cur = S.view === 'page' ? S.page : pageOfAyah(m, S.from);
+  h += `<h3>Progress map: ${P.mem.length} of ${m.pg.length} pages</h3><div class="map">${P.st.map(x => `<i data-pg="${x.k}" title="Page ${m.pg[x.k].no}" class="${x.full ? 'd' : x.d ? 'p' : ''}${P.due.has(x.k) ? ' due' : ''}${x.k === cur ? ' cur' : ''}"></i>`).join('')}</div>
+    <div class="key"><span><i style="background:var(--accent)"></i>memorized</span><span><i style="background:var(--gold)"></i>partly</span><span><i style="box-shadow:0 0 0 1.5px #c0392b"></i>revision due</span><span><i style="box-shadow:0 0 0 2px var(--ink)"></i>you are here</span></div>`;
+  $('planBody').innerHTML = h;
+}
+function markRevised(k){ const m = mushaf(), key = m.id + ':' + m.pg[k].no, x = pageState(m, k); S.rv[key] = { last: TODAY(), n: (x.rv.last === TODAY() ? x.rv.n : x.rv.n + 1) }; save(); planRender(); }
+// after Recite & check: a page recited almost without mistakes counts as revised; a clean ayah loses one recorded slip
+function afterRecite(c){
+  if (!c) return;
+  const byAyah = {};
+  c.els.forEach((e, k) => { if (k < c.s || k >= c.p) return; const g = e.dataset.g; (byAyah[g] = byAyah[g] || []).push(e); });
+  for (const g in byAyah){
+    const all = document.querySelectorAll(`#list .w[data-g="${g}"]`).length, es = byAyah[g];
+    if (es.length === all && es.every(e => e.classList.contains('ok')) && S.weak[g]){ S.weak[g].n--; if (S.weak[g].n <= 0) delete S.weak[g]; }
+  }
+  const n = c.exp.length - c.s;
+  if (S.view === 'page' && c.s === 0 && c.p >= c.exp.length && n > 0 && (c.miss + c.skip) <= Math.max(1, n * .03) && pageState(mushaf(), S.page).full) markRevised(S.page);
+  save(); planRender();
+}
+function exportText(){ return JSON.stringify({ app: 'quran-memorizer', v: 2, done: S.done, pdone: S.pdone, dt: S.dt, rv: S.rv, weak: S.weak }); }
+function importText(text){
+  try {
+    const o = JSON.parse(text); if (!o || typeof o.done !== 'object') throw 0;
+    let n = 0;
+    for (const g in o.done) if (+g >= 0 && +g < TOTAL){ if (!S.done[g]){ S.done[g] = 1; n++; } if (o.dt && o.dt[g] > (S.dt[g] || 0)) S.dt[g] = +o.dt[g]; }
+    for (const k in o.pdone || {}) if (/^[\w-]+:\d+$/.test(k)) S.pdone[k] = 1;
+    for (const k in o.rv || {}) if (/^[\w-]+:\d+$/.test(k) && o.rv[k] && (!S.rv[k] || o.rv[k].last > S.rv[k].last)) S.rv[k] = { last: +o.rv[k].last || 0, n: +o.rv[k].n || 0 };
+    for (const g in o.weak || {}) if (+g >= 0 && +g < TOTAL && !S.weak[g] && o.weak[g] && typeof o.weak[g].w === 'object') S.weak[g] = { n: +o.weak[g].n || 0, w: o.weak[g].w };
+    render(); alert(`Progress imported: ${n} more ayahs marked as memorized.`);
+  } catch(e){ alert('This file is not a Quran Memorizer progress file.'); }
 }
 
 function show(){         // stay below the panel when it had already been scrolled away
@@ -615,8 +740,13 @@ audio.addEventListener('timeupdate', () => {
   const top = ($('mini').classList.contains('on') ? $('mini').getBoundingClientRect().bottom : 0) + 40;
   if (Date.now() > holdScroll && (r.top < top || r.bottom > innerHeight - 90)) e.scrollIntoView({block: 'center', behavior: 'smooth'});
 });
-function stop(){ queue = []; follow = null; audio.pause(); clearPlaying(); }
-audio.addEventListener('ended', () => { qi++; playCurrent(); });
+let gapT = 0;
+function stop(){ clearTimeout(gapT); gapT = 0; queue = []; follow = null; audio.pause(); clearPlaying(); }
+audio.addEventListener('ended', () => {      // with "Pause to repeat" the reciter waits before the next ayah
+  const wait = (S.gap || 0) * (audio.duration || 0) / (S.speed || 1);
+  if (wait > 0 && queue.length){ clearTimeout(gapT); gapT = setTimeout(() => { gapT = 0; if (queue.length){ qi++; playCurrent(); } }, wait * 1000); }
+  else { qi++; playCurrent(); }
+});
 audio.addEventListener('error', () => { if (queue.length){ stop(); alert('Could not load the recitation audio. Check your internet connection.'); } });
 
 // ---------- recite & check (the browser's built-in speech recognition) ----------
@@ -704,7 +834,8 @@ function recStatus(msg){
   if (c.lastWrong) h[0].textContent = c.lastWrong;
   h[h.length - 1].textContent = c.interim || c.lastHeard || '…';
 }
-function recMark(k, cls){ const e = RC.els[k]; e.classList.remove('h', 'cur', 'bad'); e.classList.add(cls); if (cls === 'ok') RC.ok++; else if (cls === 'skip') RC.skip++; else if (cls === 'unheard') RC.unheard++; else RC.miss++; }
+function recMark(k, cls){ const e = RC.els[k]; e.classList.remove('h', 'cur', 'bad'); e.classList.add(cls);
+  if (cls === 'miss' || cls === 'skip'){ const g = e.dataset.g, w = S.weak[g] || (S.weak[g] = { n: 0, w: {} }); w.n++; w.w[e.dataset.i] = (w.w[e.dataset.i] || 0) + 1; } if (cls === 'ok') RC.ok++; else if (cls === 'skip') RC.skip++; else if (cls === 'unheard') RC.unheard++; else RC.miss++; }
 function recPoint(bad){
   const c = RC; document.querySelectorAll('.w.cur').forEach(e => e.classList.remove('cur', 'bad'));
   const e = c.els[c.p]; if (!e) return;
@@ -863,7 +994,7 @@ function wrongWord(raw){
   recPoint();
 }
 function stopRecite(msg){
-  const was = RC; RC = null;
+  const was = RC; RC = null; afterRecite(was);
   if (rec){ rec.onend = null; try { rec.stop(); } catch(e){} rec = null; }
   $('recite').classList.remove('on'); $('recite').innerHTML = '🎙 Recite &amp; check<span class="caut" aria-label="Caution">⚠︎</span>';
   document.querySelectorAll('.w.cur').forEach(e => e.classList.remove('cur', 'bad'));
@@ -885,7 +1016,7 @@ function startRecite(){
   // the opening letters of some surahs (Alif Lam Mim ...) are spoken as letter names and cannot be checked
   const LETTERED = [2,3,7,10,11,12,13,14,15,19,20,26,27,28,29,30,31,32,36,38,40,41,42,43,44,45,46,50,68];
   const free = els.map(e => { const g = +e.dataset.g, s = surahOf(g), a = ayahNo(g);
-    return LETTERED.includes(s) && (a === 1 || (s === 42 && a === 2)) && e.textContent === words(mushaf().text, g)[0] && e === document.querySelector(`#list .w[data-g="${g}"]`); });
+    return LETTERED.includes(s) && (a === 1 || (s === 42 && a === 2)) && e.textContent.replace(/\u200D/g, '') === words(mushaf().text, g)[0] && e === document.querySelector(`#list .w[data-g="${g}"]`); });
   RC = { els, exp, free, s: s0, p: s0, unheard: 0, ok: 0, miss: 0, wrong: 0, pend: '', pendRaw: '', run: 0, q: -1, bad: -1, badRow: null, fixed: 0, skip: 0, lost: false, alts: {}, interim: '', lastHeard: '', lastWrong: '' };
   logBody().textContent = ''; $('recLog').className = mushaf().script; logShow(true);
   if (s0 > 0){ const n0 = document.createElement('div'); n0.className = 'why'; n0.textContent = `Starting at ${ref(+els[s0].dataset.g)}, the first ayah with hidden words.`; logAdd(n0); }
@@ -986,7 +1117,37 @@ function startRecite(){
   };
   $('stop').onclick = stop;
   document.querySelectorAll('#mini [data-to]').forEach(b => b.onclick = () => $(b.dataset.to).click());
-  $('miniTop').onclick = () => window.scrollTo({top: 0, behavior: 'smooth'});
+  // phones: the page comes first, the quick bar stays at the bottom and the controls open as a sheet
+  const PHONE = !window.hifzPost && innerWidth < 700;
+  const sheet = on => document.body.classList.toggle('showctl', on);
+  if (PHONE){ document.body.classList.add('phone'); $('mini').querySelector('.in').prepend($('recRow')); }
+  $('miniTop').onclick = () => PHONE ? sheet(!document.body.classList.contains('showctl')) : window.scrollTo({top: 0, behavior: 'smooth'});
+  $('ctlDone').onclick = $('ctlShade').onclick = () => sheet(false);
+  ['surah', 'juz', 'pageNo'].forEach(id => $(id).addEventListener('change', () => sheet(false)));
+  if (!window.hifzPost){       // turn pages with a finger: like a printed mushaf, the next page comes from the left
+    let t0 = null;
+    $('list').addEventListener('touchstart', e => { t0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, {passive: true});
+    $('list').addEventListener('touchend', e => { if (!t0) return; const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y, quick = Date.now() - t0.t < 700; t0 = null; if (quick && Math.abs(dx) > 60 && Math.abs(dx) > 2.5 * Math.abs(dy)) shift(dx > 0 ? 1 : -1); }, {passive: true});
+  }
+  $('gap').onchange = e => { S.gap = +e.target.value; save(); };
+  $('weakShow').onchange = e => { S.weakShow = e.target.checked; render(); };
+  $('quota').onchange = e => { S.quota = +e.target.value; save(); planRender(); };
+  $('plan').onclick = e => {
+    const b = e.target.closest('[data-pg],[data-rv],[data-ay]'); if (!b) return;
+    if (b.dataset.rv) return markRevised(+b.dataset.rv);
+    if (b.dataset.ay){ const g = +b.dataset.ay; S.mode = 'hidden'; setRange(g, g); }
+    else setPage(+b.dataset.pg);
+    $('list').scrollIntoView({block: 'start', behavior: 'smooth'});
+  };
+  $('copyLink').onclick = e => { navigator.clipboard.writeText(location.href).then(() => { e.target.textContent = 'Link copied'; setTimeout(() => e.target.textContent = 'Copy link to this place', 1500); }, () => {}); };
+  $('expBtn').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportText()], {type: 'application/json'})); a.download = 'Quran Memorizer progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  $('impBtn').onclick = () => $('impFile').click();
+  $('impFile').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(importText); e.target.value = ''; };
+  // a link such as /hifz/#2-255 opens at that ayah
+  const fromHash = () => { const h = /^#(\d{1,3})-(\d{1,3})$/.exec(location.hash); if (!h) return null; const s = +h[1], a = +h[2]; return s >= 1 && s <= 114 && a >= 1 && a <= D.surahs[s - 1][2] ? SSTART[s - 1] + a - 1 : null; };
+  const g0 = fromHash();
+  if (g0 !== null){ if (S.view === 'page') S.page = pageOfAyah(mushaf(), g0); else { S.from = g0; S.to = Math.min(g0 + 4, SSTART[surahOf(g0)] - 1); } }
+  addEventListener('hashchange', () => { const g = fromHash(); if (g !== null && g !== (S.view === 'page' ? pageAnchor(mushaf(), mushaf().pg[S.page]) : S.from)) goTo(g); });
   const mirror = () => { const on = $('recite').classList.contains('on'); $('miniRecite').innerHTML = on ? '■<span class="lbl"> Stop reciting</span>' : '🎙<span class="lbl"> Recite</span>'; $('miniRecite').classList.toggle('on', on); };
   new MutationObserver(mirror).observe($('recite'), {attributes: true, childList: true, characterData: true, subtree: true}); mirror();
   new IntersectionObserver(([en]) => $('mini').classList.toggle('on', !en.isIntersecting && en.boundingClientRect.top < 0))
@@ -1015,16 +1176,16 @@ function startRecite(){
       e.target.textContent = anyHidden ? 'Hide' : 'Reveal';
     }
     if (act === 'done'){
-      if (S.done[g]) delete S.done[g]; else S.done[g] = 1;
+      if (S.done[g]){ delete S.done[g]; delete S.dt[g]; } else { S.done[g] = 1; S.dt[g] = TODAY(); }
       card.classList.toggle('done', !!S.done[g]);
       e.target.classList.toggle('on', !!S.done[g]);
-      updateProgress(); save();
+      updateProgress(); save(); planRender();
     }
     if (act === 'pdone'){
       const m = mushaf(), p = m.pg[S.page], key = m.id + ':' + p.no, on = !S.pdone[key], o = AOFF[m.text];
       if (on) S.pdone[key] = 1; else delete S.pdone[key];
       // ayahs that are completely on this page follow the page's mark
-      for (let g = p.from; g <= p.to; g++) if (o[g] >= p.a && o[g + 1] <= p.b){ if (on) S.done[g] = 1; else delete S.done[g]; }
+      for (let g = p.from; g <= p.to; g++) if (o[g] >= p.a && o[g + 1] <= p.b){ if (on){ if (!S.done[g]) S.dt[g] = TODAY(); S.done[g] = 1; } else { delete S.done[g]; delete S.dt[g]; } }
       render();
     }
   };
