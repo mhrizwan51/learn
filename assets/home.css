@@ -1,0 +1,11 @@
+.rz-continue{display:flex;flex-wrap:wrap;gap:1rem 2.4rem;background:#fff;border:1px solid #DDD9CF;border-left:5px solid #C8AF72;border-radius:0 14px 14px 0;padding:1rem 1.3rem;margin:0 0 1.4rem;color:#222;font-size:15px;line-height:1.6}
+.rz-continue[hidden],.rz-root[hidden]{display:none}
+.rz-continue>div{flex:1 1 200px}.rz-continue h2,.rz-continue h3{font-size:14px;font-weight:600;color:#6B6B78;margin:0 0 .25rem}.rz-continue p{margin:0}
+.rz-continue .go{display:block;font-size:20px;font-weight:700;line-height:1.35}.rz-continue ul{margin:0;padding:0;list-style:none}
+.rz-root{display:grid;grid-template-columns:minmax(190px,240px) 1fr;background:#fff;border:1px solid #DDD9CF;border-radius:14px;overflow:hidden;margin:0 0 1.6rem;color:#222}
+.rz-root .rt{background:#0B5563;color:#fff;display:flex;align-items:center;justify-content:center;font:700 58px/1.3 'Scheherazade New','Amiri',serif;padding:1rem;white-space:nowrap}
+.rz-root .rb{padding:1.1rem 1.4rem;line-height:1.7}.rz-root h2{font-size:1.15rem;color:#0C2D55;margin:0}.rz-root p{margin:.15rem 0}
+.rz-root .rq{font-family:'Amiri Quran','Scheherazade New',serif;color:#0F6E3D;font-size:26px;line-height:2.1;text-align:left}.rz-root .rr{color:#6B6B78;font-size:14px}
+.rz-root .ru span,.rz-root .ul{font-family:'Jameel Noori Nastaleeq','Noto Nastaliq Urdu',serif;font-size:18px;line-height:2.1}
+@media(max-width:560px){.rz-root{grid-template-columns:1fr}.rz-root .rt{padding:.5rem;font-size:46px}.rz-root .rq{font-size:23px}}
+@media(prefers-color-scheme:dark){body:not(.tc):not(.fd):not(.wc)>.wrap .rz-continue,.wrap .rz-root{background:#1a2027;color:#e6e6e6;border-color:#2a323b}.wrap .rz-root h2{color:#9ec3ff}.wrap .rz-root .rq{color:#6fd39d}.wrap .rz-continue{border-left-color:#C8AF72}}

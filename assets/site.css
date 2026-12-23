@@ -145,3 +145,18 @@ body.ur{font-size:20px}
 .why .ur{font-size:20px}
 @media(max-width:640px){.wb thead{display:table-header-group}.wb,.wb tbody{display:table;width:100%}.wb tr{display:table-row}.wb td{display:table-cell;width:auto!important;padding:.4rem}.arq{font-size:23px}.wb td.q{font-size:19px}.wb td.ur{font-size:16px}.wb td.rel{font-size:13px}}
 @media(prefers-color-scheme:dark){.blk{background:#1a2027}}
+/* times of the ayat on tafsir session pages */
+.ts,.tsc{list-style:none;direction:rtl;margin:0 0 .8rem}
+.ts li{display:grid;grid-template-columns:auto 2.4rem 1fr;gap:.2rem .8rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--border)}
+.ts li:first-child{border-top:0}
+.ts a,.tsc a{direction:ltr;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-width:5.2rem;min-height:36px;padding:0 .7rem;border:1px solid var(--border);border-radius:8px;background:var(--teal-bg);font:600 14px var(--latin);font-variant-numeric:tabular-nums;text-decoration:none}
+.ts a:hover,.tsc a:hover,.on>a{border-color:var(--teal)}
+.on>a,.tsc .on>a{background:var(--teal);color:#fff}
+.ts b{font:600 14px var(--latin);color:var(--muted);text-align:center}
+.ts span{font-family:var(--urdu-font);font-size:19px;line-height:1.9}
+.ts span[dir]:not(:has(.aq)){unicode-bidi:plaintext;text-align:start}
+.ts .aq{font-size:24px}
+.tsc{direction:ltr;display:flex;flex-wrap:wrap;gap:8px}
+.tsc b{color:var(--muted);font-weight:500}.tsc .on b{color:inherit}
+.letters a.on{background:var(--teal);border-color:var(--teal);color:#fff}
+@media(max-width:640px){.ts li{grid-template-columns:auto 1.8rem 1fr;gap:.2rem .5rem}.ts .aq{font-size:21px}}

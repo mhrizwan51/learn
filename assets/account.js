@@ -131,7 +131,7 @@
   function markVisit() {
     if (visited) return; var cl = currentLecture(); if (!cl) return; visited = true;
     var k = 'visit:' + cl.id, v = ls.get(k) || { count: 0, pending: 0 };
-    v.count = (v.count || 0) + 1; v.last = Date.now(); v.title = cl.title;
+    v.count = (v.count || 0) + 1; v.last = Date.now(); v.title = cl.title; v.url = location.pathname.replace(/quiz-\d\/$/, '');
     if (user && fb) { ls.set(k, v); writeVisit(cl.id, cl.title, 1).catch(function (e) { console.error('visit', e); }); }
     else { v.pending = (v.pending || 0) + 1; ls.set(k, v); }
   }
