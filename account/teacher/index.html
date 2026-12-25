@@ -51,8 +51,8 @@
     F.getDocs(F.query(F.collection(fb.db,'users'),F.where('shareWithTeacher','==',true))).then(function(s){
       var us=[];s.forEach(function(d){us.push({uid:d.id,p:d.data()});});
       return Promise.all(us.map(function(u){
-        return Promise.all([F.getDocs(F.collection(fb.db,'users',u.uid,'quiz')),F.getDocs(F.collection(fb.db,'users',u.uid,'visits'))]).then(function(r){
-          u.quiz=[];u.visits=[];r[0].forEach(function(d){u.quiz.push(d.data());});r[1].forEach(function(d){u.visits.push(d.data());});return u;
+        return Promise.all([F.getDocs(F.collection(fb.db,'users',u.uid,'quiz')),F.getDocs(F.collection(fb.db,'users',u.uid,'visits')),F.getDoc(F.doc(fb.db,'users',u.uid,'hifz','progress')).catch(function(){return null;})]).then(function(r){
+          u.quiz=[];u.visits=[];r[0].forEach(function(d){u.quiz.push(d.data());});r[1].forEach(function(d){u.visits.push(d.data());});u.hifz=r[2]&&r[2].exists()?r[2].data():null;return u;
         });
       }));
     }).then(function(us){
@@ -84,14 +84,15 @@
       });
       rows.sort(function(a,b){return b.t-a.t});ROWS=rows.map(function(x){return x.r});
     }else{
-      HEAD=['Student','Email','Lectures opened','Quizzes taken','Average best','Lowest best','Last activity','Joined'];
+      HEAD=['Student','Email','Lectures opened','Quizzes taken','Average best','Lowest best','Hifz ayahs','Last activity','Joined'];
       st.forEach(function(u){
         var vs=u.visits.filter(inScope),qs=u.quiz.filter(inScope);
         var avg=qs.length?Math.round(qs.reduce(function(a,x){return a+(x.best||0)},0)/qs.length):'';
         var low=qs.length?qs.reduce(function(a,x){return x.best<a.best?x:a}):null;
         var last=Math.max.apply(null,[0].concat(vs.map(function(v){return ms(v.last)})).concat(qs.map(function(x){return x.when||0})));
         taken+=qs.length;sum+=qs.reduce(function(a,x){return a+(x.best||0)},0);if(vs.length||qs.length)active++;
-        ROWS.push([u.p.name,u.p.email,vs.length,qs.length,avg===''?'':avg,low?low.best+' ('+low.lecture+' Q'+low.idx+')':'',last?fmt(last):'',fmt(u.p.created)]);
+        if(u.hifz&&u.hifz.at)last=Math.max(last,u.hifz.at);
+        ROWS.push([u.p.name,u.p.email,vs.length,qs.length,avg===''?'':avg,low?low.best+' ('+low.lecture+' Q'+low.idx+')':'',u.hifz&&u.hifz.n?u.hifz.n+' · '+fmt(u.hifz.at):'',last?fmt(last):'',fmt(u.p.created)]);
       });
     }
     $('summary').innerHTML='<div><b>'+st.length+'</b><span>students sharing</span></div><div><b>'+active+'</b><span>active in this selection</span></div><div><b>'+taken+'</b><span>quizzes taken</span></div><div><b>'+(taken?Math.round(sum/taken)+'%':'—')+'</b><span>average best score</span></div>';

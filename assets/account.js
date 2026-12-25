@@ -1,5 +1,6 @@
 /* account.js — optional Google sign-in for learn.rizwanzubair.net.
    Saves quiz scores and lectures opened to Firestore so a student's history follows them across devices.
+   The Quran Memorizer (/hifz/) saves its own progress to users/{uid}/hifz/progress through window.RZA.
    Sharing with the teacher is ON by default; the student can turn it off on /account/.
    Firebase is only downloaded for people who have signed in (or click Sign in), so anonymous visitors pay nothing. */
 (function () {
@@ -40,6 +41,7 @@
   }
 
   function uref() { return fb.F.doc(fb.db, 'users', user.uid); }
+  function hifzRef() { return fb.F.doc(fb.db, 'users', user.uid, 'hifz', 'progress'); }   // Quran Memorizer progress, written by /hifz/
 
   function onAuth(u) {
     user = u || null; profile = null;
@@ -152,15 +154,15 @@
 
   function loadMine() {
     var F = fb.F;
-    return Promise.all([F.getDocs(F.collection(uref(), 'quiz')), F.getDocs(F.collection(uref(), 'visits'))]).then(function (r) {
+    return Promise.all([F.getDocs(F.collection(uref(), 'quiz')), F.getDocs(F.collection(uref(), 'visits')), F.getDoc(hifzRef()).catch(function () { return null; })]).then(function (r) {
       var q = [], v = []; r[0].forEach(function (d) { q.push(d.data()); }); r[1].forEach(function (d) { v.push(d.data()); });
-      return { quiz: q, visits: v };
+      return { quiz: q, visits: v, hifz: r[2] && r[2].exists() ? r[2].data() : null };
     });
   }
   function deleteMine() {
     var F = fb.F;
     return Promise.all([F.getDocs(F.collection(uref(), 'quiz')), F.getDocs(F.collection(uref(), 'visits'))]).then(function (r) {
-      var ps = []; r.forEach(function (s) { s.forEach(function (d) { ps.push(F.deleteDoc(d.ref)); }); });
+      var ps = [F.deleteDoc(hifzRef()).catch(function () { })]; r.forEach(function (s) { s.forEach(function (d) { ps.push(F.deleteDoc(d.ref)); }); });
       return Promise.all(ps);
     }).then(function () { return F.deleteDoc(uref()); }).then(function () { return signOut(); });
   }

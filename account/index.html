@@ -32,10 +32,11 @@
       <div><b>Share my progress with my teacher</b><div class="mut" id="sharemsg"></div></div>
     </div>
     <div class="card"><h2>Summary</h2><div id="summary" class="stats"></div></div>
+    <div class="card" id="hifzCard" hidden><h2>Quran Memorizer</h2><p id="hifzMsg"></p></div>
     <div id="courses"></div>
     <div class="card privacy">
       <h2>Your data</h2>
-      <p>When you are signed in, this site saves your name, email address and profile picture from Google, your best and most recent score on each quiz, how many times you took it, and which lectures you opened and when. Nothing else is collected.</p>
+      <p>When you are signed in, this site saves your name, email address and profile picture from Google, your best and most recent score on each quiz, how many times you took it, which lectures you opened and when, and your Quran Memorizer progress (the ayahs you marked, revision dates and weak words). Nothing else is collected.</p>
       <p>Sharing with your teacher is <b>on</b> by default so that your teacher can follow the class's progress. You can switch it off at any time with the switch above; while it is off your teacher cannot see any of your scores or lecture history. Your data is stored in Google Firebase and is never sold or shown publicly.</p>
       <p><button id="del" class="btn danger">Delete my saved progress and sign out</button></p>
     </div>
@@ -80,6 +81,8 @@
   function render(data){
     var Q={},V={};data.quiz.forEach(function(q){Q[q.lecture+':'+q.idx]=q;});data.visits.forEach(function(v){V[v.lecture]=v;});
     var taken=data.quiz.length,avg=taken?Math.round(data.quiz.reduce(function(a,q){return a+(q.best||0)},0)/taken):0;
+    var hz=data.hifz;$('hifzCard').hidden=false;
+    $('hifzMsg').innerHTML=hz&&hz.n?'<b>'+hz.n+'</b> of 6236 ayahs marked as memorized · last saved '+fmt(hz.at)+'. <a href="/hifz/">Open the Memorizer</a> — your progress follows you on every phone or computer where you are signed in.':'Nothing saved yet. <a href="/hifz/">Open the Memorizer</a>: while you are signed in, the ayahs you mark, your revision dates and weak words are saved to your account.';
     $('summary').innerHTML='<div><b>'+data.visits.length+'</b><span>lectures opened</span></div><div><b>'+taken+'</b><span>quizzes taken</span></div><div><b>'+(taken?avg+'%':'—')+'</b><span>average best score</span></div>';
     var h='';
     ['tc','fd','wc','gr'].forEach(function(c){
