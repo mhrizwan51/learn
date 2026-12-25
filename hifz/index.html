@@ -1046,6 +1046,17 @@ function hear(raw, alt, first){     // first: the first word after a pause      
   };
   if (!letters && same(r, want(0), true)){ logWord(said, 'ok'); recMark(c.p, 'ok'); c.p++; return adv(); }
   if (!letters && c.p + 1 < n && same(r, want(0) + want(1))){ logWord(said, 'ok'); recMark(c.p, 'ok'); recMark(c.p + 1, 'ok'); c.p += 2; return adv(); }
+  // repeating: the reciter has gone back and is saying words already recited again (common in hifz). A word that carries on a
+  // repeat already under way, or that was recited a moment ago, is a repeat, not a word left out further ahead.
+  const ayahStart = k => { const g = c.els[k].dataset.g; while (k > c.s && c.els[k - 1].dataset.g === g) k--; return k; };
+  const repeatFrom = c.p > c.s ? Math.max(c.s, Math.min(c.p - 12, ayahStart(c.p - 1))) : c.s;   // back to the start of this ayah, or 12 words
+  const asRepeat = k => { c.q = k + 1; c.run = 0; c.pend = ''; c.pendRaw = ''; if (isOpen(c.els[k])) recFix(k, raw); else logWord(raw, 'dim', 'Repeated'); };
+  if (!letters && !c.pend){
+    if (c.q >= 0 && c.q < c.p && same(r0, c.exp[c.q])) return asRepeat(c.q);
+    for (let k = c.p - 1; k >= Math.max(repeatFrom, c.p - 4); k--) if (canon(r0) === canon(c.exp[k])) return asRepeat(k);
+    // the lead-in: words of the ayah before the one being checked, recited to get going
+    if (c.p === c.s && c.s > 0) for (let k = c.s - 1; k >= Math.max(0, c.s - 12); k--) if (same(r0, c.exp[k])) return logWord(raw, 'dim', 'Lead-in from the ayah before');
+  }
   // skipping ahead: k words were left out and this is the word after them
   const skipTo = (k, rawSaid, cut) => {        // cut: speech just resumed, so the missing words were probably cut off, not left out
     const soft = LEVEL === 'lenient' && k === 1 && want(0).length <= 3;      // a tiny word the recogniser often drops
@@ -1098,7 +1109,7 @@ function hear(raw, alt, first){     // first: the first word after a pause      
   // going back over words already recited is not an error
   let back = (c.q >= 0 && c.q < c.p && same(r0, c.exp[c.q])) ? c.q : -1;
   if (back < 0) for (let k = c.p - 1; k >= 0 && isOpen(c.els[k]); k--) if (same(r0, c.exp[k])){ back = k; break; }   // a word just marked wrong, however short
-  if (back < 0) for (let k = c.p - 1; k >= Math.max(0, c.p - 12); k--) if (c.exp[k].length > 2 && same(r0, c.exp[k])){ back = k; break; }
+  if (back < 0) for (let k = c.p - 1; k >= repeatFrom; k--) if (c.exp[k].length > 2 && same(r0, c.exp[k])){ back = k; break; }
   if (back >= 0){
     c.q = back + 1; c.run = 0;
     if (isOpen(c.els[back])) recFix(back, raw); else logWord(raw, 'dim', 'Repeated');
