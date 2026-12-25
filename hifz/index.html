@@ -155,6 +155,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 40px;font-size:12px;color:va
 .plan .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(11px,1fr));gap:2px;direction:rtl;margin:0 0 6px}
 .plan .map i{aspect-ratio:1;border-radius:2px;background:var(--line);cursor:pointer}
 .plan .map i.d{background:var(--accent)}.plan .map i.p{background:var(--gold)}.plan .map i.due{box-shadow:0 0 0 1.5px #c0392b}.plan .map i.cur{box-shadow:0 0 0 2px var(--ink)}
+.w.tgt{box-shadow:0 3px 0 var(--gold)}
 .fixbar[hidden]{display:none}.fixbar{background:var(--soft);border:1px solid var(--gold);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:13.5px;line-height:1.5;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.fixbar b{color:var(--gold)}.fixbar button{font-size:13px;padding:4px 9px}.fixbar .primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .plan .addmis{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.plan .addmis input{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:200px;flex:1}.plan .addmis button{font-size:13px}
 .plan .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);padding-bottom:12px}
@@ -364,7 +365,10 @@ function hash(a, b, c){            // small deterministic hash -> 0..99
   return (h>>>0) % 100;
 }
 function isHidden(g, i, cue){
-  if (FIX && !FIX.end && S.view === 'ayah'){ if (g === FIX.g) return true; if (g === FIX.prev) return i < words(mushaf().text, g).length - LEAD; }
+  if (FIX && !FIX.end){
+    if (S.view === 'page') return FIX.left.has(g);                  // the ayahs still to be corrected; everything else is readable
+    if (g === FIX.g) return true; if (g === FIX.prev) return i < words(mushaf().text, g).length - LEAD;
+  }
   if (S.mode === 'read') return false;
   if (S.mode === 'hidden' || S.mode === 'letter') return true;
   if (S.mode === 'first') return i > 0 && !cue;
@@ -609,7 +613,7 @@ function afterRecite(c){
   const byAyah = {}; lastSlips = [];
   c.els.forEach((e, k) => { if (k < c.s || k >= c.p) return; const g = e.dataset.g; (byAyah[g] = byAyah[g] || []).push(e); });
   for (const g in byAyah){
-    const all = document.querySelectorAll(`#list .w[data-g="${g}"]`).length, es = byAyah[g];
+    const all = FIX && !FIX.end && +g === FIX.g ? c.els.filter(e => e.dataset.g === g).length : document.querySelectorAll(`#list .w[data-g="${g}"]`).length, es = byAyah[g];
     const clean = es.length === all && es.every(e => e.classList.contains('ok'));
     if (es.some(e => e.classList.contains('miss') || e.classList.contains('skip'))) lastSlips.push(+g);
     if (FIX && !FIX.end && +g === FIX.g){
@@ -630,16 +634,18 @@ const LEAD = 7;                                // words of the ayah before that 
 function fixStart(list){
   list = [...new Set(list.map(Number))].filter(g => g >= 0 && g < TOTAL).sort((a, b) => a - b);
   if (!list.length) return;
-  if (!FIX) FIX = { view: S.view, page: S.page, from: S.from, to: S.to, mode: S.mode };
+  if (!FIX) FIX = { view: S.view, page: S.page, from: S.from, to: S.to, mode: S.mode, inPage: S.view === 'page' };
   Object.assign(FIX, { list, i: 0, fixed: [], kept: [], end: false });
   $('plan').open = false;
   fixNext(false);
 }
 function fixNext(auto){
   if (FIX.i >= FIX.list.length){ FIX.end = true; fixBar(); return; }
-  const g = FIX.list[FIX.i]; FIX.g = g; FIX.prev = g > SSTART[surahOf(g) - 1] ? g - 1 : -1;
-  stop(); S.view = 'ayah'; S.mode = 'hidden'; S.from = FIX.prev >= 0 ? FIX.prev : g; S.to = g;
+  const g = FIX.list[FIX.i]; FIX.g = g; FIX.prev = g > SSTART[surahOf(g) - 1] ? g - 1 : -1; FIX.left = new Set(FIX.list.slice(FIX.i));
+  stop(); S.mode = 'hidden';
+  if (FIX.inPage){ S.view = 'page'; S.page = pageOfAyah(mushaf(), g); } else { S.view = 'ayah'; S.from = FIX.prev >= 0 ? FIX.prev : g; S.to = g; }
   show();
+  if (FIX.inPage){ const ws = document.querySelectorAll(`#list .w[data-g="${g}"]`); ws.forEach(w => w.classList.add('tgt')); if (ws[0]) ws[0].scrollIntoView({block: 'center'}); }
   if (auto) startRecite();
 }
 function fixEnd(){
@@ -660,9 +666,9 @@ function fixBar(){
   bar.innerHTML = `<span><b>Correction round</b> ${FIX.i + 1} of ${FIX.list.length} · <b>${name} ${ref(g)}</b>` +
     (FIX.fixed.length || FIX.kept.length ? ` · ${FIX.fixed.length} cleared, ${FIX.kept.length} kept` : '') + `</span>` +
     `<button data-fx="recite" class="primary">🎙 Recite this ayah</button>` +
-    (FIX.prev >= 0 ? `<button data-fx="prev">Reveal the ayah before</button>` : '') +
-    `<button data-fx="skip">Skip</button><button data-fx="end">End round</button>` +
-    `<span style="flex-basis:100%;font-size:12.5px;color:var(--muted)">The ayah is hidden; the end of the ayah before it is shown as a lead-in. Tap an ayah number to reveal or hide the whole ayah.</span>`;
+    (FIX.prev >= 0 && !FIX.inPage ? `<button data-fx="prev">Reveal the ayah before</button>` : '') +
+    `<button data-fx="skip">Skip</button><button data-fx="view">${FIX.inPage ? 'Ayah view' : 'Page view'}</button><button data-fx="end">End round</button>` +
+    `<span style="flex-basis:100%;font-size:12.5px;color:var(--muted)">${FIX.inPage ? 'On the page only the ayahs still to be corrected are hidden; the rest can be read. The check covers this ayah alone.' : 'The ayah is hidden; the end of the ayah before it is shown as a lead-in.'} Tap an ayah number to reveal or hide the whole ayah.</span>`;
 }
 function parseMistakes(text){           // "2:[5, 102, 110]  36:7-9" -> ayah indexes
   const out = [], parts = String(text).split(/(\d{1,3})\s*[:：]\s*/);
@@ -1143,7 +1149,8 @@ function stopRecite(msg){
 }
 function startRecite(){
   if (!SR) return recStatus('Speech recognition is not available in this browser. Open this page in Chrome, Edge or Safari.');
-  const els = [...document.querySelectorAll('#list .w')]; if (!els.length) return;
+  let els = [...document.querySelectorAll('#list .w')]; if (!els.length) return;
+  if (FIX && !FIX.end){ let e = els.findIndex(x => +x.dataset.g === FIX.g); if (e < 0) return; while (e < els.length && +els[e].dataset.g === FIX.g) e++; els = els.slice(0, e); }
   if (!VOCAB) buildVocab(D.uth, 'uth');
   LEVEL = S.check || 'normal';
   stop();
@@ -1293,6 +1300,7 @@ function startRecite(){
     if (a === 'recite'){ if (!RC) startRecite(); }
     else if (a === 'prev'){ const ws = [...document.querySelectorAll(`#list .w[data-g="${FIX.prev}"]`)]; const any = ws.some(w => w.classList.contains('h')); ws.forEach(w => w.classList.toggle('h', !any)); }
     else if (a === 'skip'){ stopRecite(); FIX.kept.push(FIX.g); FIX.i++; fixNext(false); }
+    else if (a === 'view'){ stopRecite(); FIX.inPage = !FIX.inPage; fixNext(false); }
     else if (a === 'again') fixStart(FIX.kept);
     else if (a === 'end' || a === 'close') fixEnd();
   };
