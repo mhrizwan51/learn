@@ -277,7 +277,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
   </details>
   <div id="ctlShade"></div>
 
-  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it; tap an <b>ayah number</b> for that ayah's options: reveal or hide it, recite from there, or recite it alone. <b>Today's plan</b> lists your new lesson, the pages due for revision and the ayahs where you slipped. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
+  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it; tap an <b>ayah number</b> for that ayah's options: reveal or hide it, recite or play from there, or that ayah alone. <b>Today's plan</b> lists your new lesson, the pages due for revision and the ayahs where you slipped. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
 
   <div id="fixBar" class="fixbar" hidden></div>
   <div id="ayMenu" class="aymenu" hidden></div>
@@ -676,7 +676,7 @@ function ayMenu(num){               // options for one ayah, under its number
   const m = $('ayMenu'), g = +num.dataset.g, any = [...document.querySelectorAll(`#list .w[data-g="${g}"]`)].some(w => w.classList.contains('h'));
   m.dataset.g = g;
   m.innerHTML = `<b>${D.surahs[surahOf(g) - 1][0]} ${ref(g)}</b><button data-am="toggle">${any ? 'Reveal' : 'Hide'} this ayah</button>` +
-    (FIX && !FIX.end ? '' : `<button data-am="from">🎙 Recite &amp; check from here</button><button data-am="only">🎙 Recite &amp; check this ayah only</button>`) + `<button data-am="play">▶ Listen to this ayah</button>`;
+    (FIX && !FIX.end ? '' : `<button data-am="from">🎙 Recite &amp; check from here</button><button data-am="only">🎙 Recite &amp; check this ayah only</button>`) + `<button data-am="playfrom">▶ Play from here</button><button data-am="play">▶ Play this ayah only</button>`;
   m.hidden = false; m._t = Date.now();
   const r = num.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
@@ -1324,7 +1324,11 @@ function startRecite(opts){         // opts.from: begin at this ayah; opts.only:
     if (a === 'toggle'){ const ws = [...document.querySelectorAll(`#list .w[data-g="${g}"]`)], any = ws.some(w => w.classList.contains('h')); ws.forEach(w => w.classList.toggle('h', !any)); }
     else if (a === 'from') startRecite({ from: g });
     else if (a === 'only') startRecite({ only: g });
-    else if (a === 'play') play([g]);
+    else if (a === 'play' || a === 'playfrom'){
+      if (RC) stopRecite();
+      const end = a === 'play' ? g : S.view === 'page' ? mushaf().pg[S.page].to : S.to;
+      stop(); play(Array.from({ length: end - g + 1 }, (_, i) => g + i));
+    }
   };
   document.addEventListener('click', e => { if (!e.target.closest('#ayMenu')) $('ayMenu').hidden = true; });
   addEventListener('scroll', () => { if (Date.now() - ($('ayMenu')._t || 0) > 500) $('ayMenu').hidden = true; }, { passive: true });
