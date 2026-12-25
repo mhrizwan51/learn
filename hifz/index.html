@@ -156,6 +156,7 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 40px;font-size:12px;color:va
 .plan .map i{aspect-ratio:1;border-radius:2px;background:var(--line);cursor:pointer}
 .plan .map i.d{background:var(--accent)}.plan .map i.p{background:var(--gold)}.plan .map i.due{box-shadow:0 0 0 1.5px #c0392b}.plan .map i.cur{box-shadow:0 0 0 2px var(--ink)}
 .w.tgt{box-shadow:0 3px 0 var(--gold)}
+.aymenu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:200px}.aymenu[hidden]{display:none}.aymenu b{font-size:13px;color:var(--muted);padding:2px 6px}.aymenu button{text-align:left;font-size:14px;border:0;background:none;padding:7px 8px;border-radius:7px}.aymenu button:hover{background:var(--soft)}
 .fixbar[hidden]{display:none}.fixbar{background:var(--soft);border:1px solid var(--gold);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:13.5px;line-height:1.5;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.fixbar b{color:var(--gold)}.fixbar button{font-size:13px;padding:4px 9px}.fixbar .primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .plan .addmis{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.plan .addmis input{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:200px;flex:1}.plan .addmis button{font-size:13px}
 .plan .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);padding-bottom:12px}
@@ -276,9 +277,10 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
   </details>
   <div id="ctlShade"></div>
 
-  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it, or tap an <b>ayah number</b> to reveal that whole ayah. <b>Today's plan</b> lists your new lesson, the pages due for revision and the ayahs where you slipped. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
+  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it; tap an <b>ayah number</b> for that ayah's options: reveal or hide it, recite from there, or recite it alone. <b>Today's plan</b> lists your new lesson, the pages due for revision and the ayahs where you slipped. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
 
   <div id="fixBar" class="fixbar" hidden></div>
+  <div id="ayMenu" class="aymenu" hidden></div>
   <div id="list"></div>
 
   <div class="nav">
@@ -387,7 +389,7 @@ function tokenEl(script, g, i, cue){
       s.append(m[1] + '\u200D', r);
     } else { s.textContent = wd; if (S.mode === 'letter') s.classList.remove('h'); }
   } else {
-    s.className = 'num'; s.dataset.g = g; s.title = 'Reveal or hide this ayah';
+    s.className = 'num'; s.dataset.g = g; s.title = 'Options for this ayah';
     if (script !== 'uth') s.textContent = END[script][g];        // the font draws the numbered ayah roundel
     else s.textContent = '﴿' + toAr(ayahNo(g)) + '﴾';
   }
@@ -669,6 +671,16 @@ function fixBar(){
     (FIX.prev >= 0 && !FIX.inPage ? `<button data-fx="prev">Reveal the ayah before</button>` : '') +
     `<button data-fx="skip">Skip</button><button data-fx="view">${FIX.inPage ? 'Ayah view' : 'Page view'}</button><button data-fx="end">End round</button>` +
     `<span style="flex-basis:100%;font-size:12.5px;color:var(--muted)">${FIX.inPage ? 'On the page only the ayahs still to be corrected are hidden; the rest can be read. The check covers this ayah alone.' : 'The ayah is hidden; the end of the ayah before it is shown as a lead-in.'} Tap an ayah number to reveal or hide the whole ayah.</span>`;
+}
+function ayMenu(num){               // options for one ayah, under its number
+  const m = $('ayMenu'), g = +num.dataset.g, any = [...document.querySelectorAll(`#list .w[data-g="${g}"]`)].some(w => w.classList.contains('h'));
+  m.dataset.g = g;
+  m.innerHTML = `<b>${D.surahs[surahOf(g) - 1][0]} ${ref(g)}</b><button data-am="toggle">${any ? 'Reveal' : 'Hide'} this ayah</button>` +
+    (FIX && !FIX.end ? '' : `<button data-am="from">🎙 Recite &amp; check from here</button><button data-am="only">🎙 Recite &amp; check this ayah only</button>`) + `<button data-am="play">▶ Listen to this ayah</button>`;
+  m.hidden = false; m._t = Date.now();
+  const r = num.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  m.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
 }
 function parseMistakes(text){           // "2:[5, 102, 110]  36:7-9" -> ayah indexes
   const out = [], parts = String(text).split(/(\d{1,3})\s*[:：]\s*/);
@@ -1145,17 +1157,23 @@ function stopRecite(msg){
   document.querySelectorAll('.w.cur').forEach(e => e.classList.remove('cur', 'bad'));
   if (was && !msg) msg = `Stopped. Correct ${was.ok} of ${was.exp.length - was.s} · wrong ${was.miss} · left out ${was.skip}${was.unheard ? ' · not heard ' + was.unheard : ''} · corrected ${was.fixed}.`;
   recStatus(msg || '');
-  if (was && !FIX && lastSlips.length){ const b = document.createElement('button'); b.textContent = `🎙 Correct ${lastSlips.length === 1 ? 'this ayah' : 'these ' + lastSlips.length + ' ayahs'}`; b.style.marginLeft = '8px'; b.onclick = () => fixStart(lastSlips); $('recStatus').append(' ', b); }
+  if (was && !FIX){
+    const again = document.createElement('button'); again.textContent = '🎙 Recite again'; again.style.marginLeft = '8px'; again.onclick = () => startRecite(was.opts); $('recStatus').append(' ', again);
+    if (lastSlips.length){ const b = document.createElement('button'); b.textContent = `🎙 Correct ${lastSlips.length === 1 ? 'this ayah' : 'these ' + lastSlips.length + ' ayahs'}`; b.style.marginLeft = '6px'; b.onclick = () => fixStart(lastSlips); $('recStatus').append(' ', b); }
+  }
 }
-function startRecite(){
+function startRecite(opts){         // opts.from: begin at this ayah; opts.only: check this ayah alone
+  opts = opts || {};
   if (!SR) return recStatus('Speech recognition is not available in this browser. Open this page in Chrome, Edge or Safari.');
   let els = [...document.querySelectorAll('#list .w')]; if (!els.length) return;
-  if (FIX && !FIX.end){ let e = els.findIndex(x => +x.dataset.g === FIX.g); if (e < 0) return; while (e < els.length && +els[e].dataset.g === FIX.g) e++; els = els.slice(0, e); }
+  const last = FIX && !FIX.end ? FIX.g : opts.only;
+  if (last != null){ let e = els.findIndex(x => +x.dataset.g === last); if (e < 0) return; while (e < els.length && +els[e].dataset.g === last) e++; els = els.slice(0, e); }
   if (!VOCAB) buildVocab(D.uth, 'uth');
   LEVEL = S.check || 'normal';
   stop();
   // begin at the start of the first ayah that still has a hidden word; earlier words keep their marks
-  let s0 = FIX && !FIX.end ? els.findIndex(e => +e.dataset.g === FIX.g) : els.findIndex(e => e.classList.contains('h'));
+  const startAt = FIX && !FIX.end ? FIX.g : (opts.only != null ? opts.only : opts.from);
+  let s0 = startAt != null ? els.findIndex(e => +e.dataset.g === startAt) : els.findIndex(e => e.classList.contains('h'));
   if (s0 < 0) s0 = 0;
   while (s0 > 0 && els[s0 - 1].dataset.g === els[s0].dataset.g) s0--;
   els.slice(s0).forEach(e => { e.classList.remove('ok', 'miss', 'skip', 'unheard', 'fixed', 'cur', 'bad'); e._row = null; });
@@ -1164,9 +1182,9 @@ function startRecite(){
   const LETTERED = [2,3,7,10,11,12,13,14,15,19,20,26,27,28,29,30,31,32,36,38,40,41,42,43,44,45,46,50,68];
   const free = els.map(e => { const g = +e.dataset.g, s = surahOf(g), a = ayahNo(g);
     return LETTERED.includes(s) && (a === 1 || (s === 42 && a === 2)) && e.textContent.replace(/\u200D/g, '') === words(mushaf().text, g)[0] && e === document.querySelector(`#list .w[data-g="${g}"]`); });
-  RC = { els, exp, free, s: s0, p: s0, unheard: 0, ok: 0, miss: 0, wrong: 0, pend: '', pendRaw: '', run: 0, q: -1, bad: -1, badRow: null, fixed: 0, skip: 0, lost: false, alts: {}, interim: '', lastHeard: '', lastWrong: '' };
+  RC = { opts, els, exp, free, s: s0, p: s0, unheard: 0, ok: 0, miss: 0, wrong: 0, pend: '', pendRaw: '', run: 0, q: -1, bad: -1, badRow: null, fixed: 0, skip: 0, lost: false, alts: {}, interim: '', lastHeard: '', lastWrong: '' };
   logBody().textContent = ''; $('recLog').className = mushaf().script; logShow(true);
-  if (s0 > 0){ const n0 = document.createElement('div'); n0.className = 'why'; n0.textContent = `Starting at ${ref(+els[s0].dataset.g)}, the first ayah with hidden words.`; logAdd(n0); }
+  if (s0 > 0 || last != null){ const n0 = document.createElement('div'); n0.className = 'why'; n0.textContent = last != null ? `Checking ${ref(last)} only.` : startAt != null ? `Starting at ${ref(startAt)}.` : `Starting at ${ref(+els[s0].dataset.g)}, the first ayah with hidden words.`; logAdd(n0); }
   rec = new SR(); rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
   rec.onresult = ev => {
     if (!RC) return;
@@ -1300,6 +1318,16 @@ function startRecite(){
   };
   $('plan').addEventListener('click', e => { if (e.target.id === 'misAdd') misAdd(false); else if (e.target.id === 'misGo') misAdd(true); });
   $('plan').addEventListener('keydown', e => { if (e.target.id === 'misIn' && e.key === 'Enter') misAdd(false); });
+  $('ayMenu').onclick = e => {
+    const a = e.target.dataset.am, g = +$('ayMenu').dataset.g; if (!a) return;
+    $('ayMenu').hidden = true;
+    if (a === 'toggle'){ const ws = [...document.querySelectorAll(`#list .w[data-g="${g}"]`)], any = ws.some(w => w.classList.contains('h')); ws.forEach(w => w.classList.toggle('h', !any)); }
+    else if (a === 'from') startRecite({ from: g });
+    else if (a === 'only') startRecite({ only: g });
+    else if (a === 'play') play([g]);
+  };
+  document.addEventListener('click', e => { if (!e.target.closest('#ayMenu')) $('ayMenu').hidden = true; });
+  addEventListener('scroll', () => { if (Date.now() - ($('ayMenu')._t || 0) > 500) $('ayMenu').hidden = true; }, { passive: true });
   $('fixBar').onclick = e => {
     const a = e.target.dataset.fx; if (!a || !FIX) return;
     if (a === 'recite'){ if (!RC) startRecite(); }
@@ -1328,12 +1356,7 @@ function startRecite(){
   $('list').onclick = e => {
     const card = e.target.closest('.ayah,.page'); if (!card) return;
     const num = e.target.closest('.num');
-    if (num){        // the ayah number reveals (or hides again) every word of that ayah shown on screen
-      const ws = [...document.querySelectorAll(`#list .w[data-g="${num.dataset.g}"]`)];
-      const anyHidden = ws.some(w => w.classList.contains('h'));
-      ws.forEach(w => w.classList.toggle('h', !anyHidden));
-      return;
-    }
+    if (num){ e.stopPropagation(); ayMenu(num); return; }     // the ayah number opens that ayah's options
     if (e.target.classList.contains('w')){
       if (S.mode !== 'read') e.target.classList.toggle('h');
       return;
