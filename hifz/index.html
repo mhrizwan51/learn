@@ -598,7 +598,7 @@ function planRender(){
     h += `<h3>Older pages due</h3>` + (P.older.length ? `<div class="chips">${P.older.slice(0, q).map(chip).join('')}</div>` + (P.older.length > q ? `<p>${P.older.length - q} more are waiting; they come up on the following days.</p>` : '') : `<p>None due today. A revised page comes back after 2, 4, 7, 14 and then every 30 days.</p>`);
   }
   h += `<h3>Ayahs where you slipped in Recite &amp; check</h3>`;
-  if (weak.length) h += `<div class="chips">${weak.slice(0, 12).map(g => `<span class="chip"><button data-ay="${g}">${D.surahs[surahOf(g) - 1][0]} ${ref(g)} · ${S.weak[g].n}</button></span>`).join('')}${weak.length > 12 ? `<span class="chip"><button data-ay="${weak[12]}">${weak.length - 12} more</button></span>` : ''}</div><p><button data-fix="all">🎙 Correction round: all ${weak.length}</button> The number is how many slips are recorded. A correction round clears an ayah you recite without a mistake.</p>`;
+  if (weak.length) h += `<div class="chips">${weak.slice(0, 12).map(g => `<span class="chip"><button data-ay="${g}">${D.surahs[surahOf(g) - 1][0]} ${ref(g)} · ${S.weak[g].n}</button><button data-rm="${g}" title="Remove this ayah from the list">×</button></span>`).join('')}${weak.length > 12 ? `<span class="chip"><button data-ay="${weak[12]}">${weak.length - 12} more</button></span>` : ''}</div><p><button data-fix="all">🎙 Correction round: all ${weak.length}</button> <button data-rm="all">Remove all</button> The number is how many slips are recorded. A correction round clears an ayah you recite without a mistake; × removes one by hand.</p>`;
   else h += `<p>None recorded. They come from Recite &amp; check, or you can add them below.</p>`;
   h += `<div class="addmis"><input id="misIn" placeholder="2:[5, 102, 110]  36:7-9" title="Surah:ayah numbers. 2:[5, 102, 110] means Al-Baqarah ayahs 5, 102 and 110; 36:7-9 means Ya-Sin 7 to 9" aria-label="Mistakes to add"><button id="misAdd">Add mistakes</button><button id="misGo" title="Add them and start a correction round at once">Add and correct</button></div>`;
   const cur = S.view === 'page' ? S.page : pageOfAyah(m, S.from);
@@ -1280,8 +1280,13 @@ function startRecite(){
   $('weakShow').onchange = e => { S.weakShow = e.target.checked; render(); };
   $('quota').onchange = e => { S.quota = +e.target.value; save(); planRender(); };
   $('plan').onclick = e => {
-    const b = e.target.closest('[data-pg],[data-rv],[data-ay],[data-fix]'); if (!b) return;
+    const b = e.target.closest('[data-pg],[data-rv],[data-ay],[data-fix],[data-rm]'); if (!b) return;
     if (b.dataset.fix) return fixStart(Object.keys(S.weak).map(Number).filter(g => S.weak[g].n > 0));
+    if (b.dataset.rm){
+      if (b.dataset.rm === 'all'){ if (!confirm(`Remove all ${Object.keys(S.weak).length} ayahs from the list?`)) return; S.weak = {}; }
+      else delete S.weak[b.dataset.rm];
+      save(); render(); return;
+    }
     if (b.dataset.rv) return markRevised(+b.dataset.rv);
     if (b.dataset.ay){ const g = +b.dataset.ay; S.mode = 'hidden'; setRange(g, g); }
     else setPage(+b.dataset.pg);
