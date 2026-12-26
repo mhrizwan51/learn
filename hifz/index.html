@@ -290,7 +290,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 </main>
 <footer>
   Audio and translation need an internet connection; the text, page layouts and fonts work offline.
-  Page layouts and Pakistani-style text: Quranic Universal Library (Tarteel). IndoPak Nastaleeq font and text by Ayman Siddiqui and R. Siddiqua for QuranWBW.com and Quran.com. Uthmani text and translations: alquran.cloud. Recitations: everyayah.com.
+  Page layouts and Pakistani-style text: Quranic Universal Library (Tarteel). IndoPak Nastaleeq font and text by Ayman Siddiqui and R. Siddiqua for QuranWBW.com and Quran.com. Uthmani text and translations: alquran.cloud. Recitations: everyayah.com; Bandar Baleelah and Al-Waleed Al-Shamsan: mp3quran.net.
   <br><a href="https://learn.rizwanzubair.net/">More study material from Rizwan Zubair</a>
 </footer>
 
@@ -808,6 +808,8 @@ const RECITERS = [
   ['Ghamadi_40kbps', 'Saad Al-Ghamdi'],
   ['Muhammad_Ayyoub_128kbps', 'Muhammad Ayyub'],
   ['Hudhaify_128kbps', 'Ali Al-Hudhaify'],
+  ['bandar-baleela', 'Bandar Baleelah'],
+  ['waleed-shamsan', 'Al-Waleed Al-Shamsan (71 surahs)'],
   ['Abu_Bakr_Ash-Shaatree_128kbps', 'Abu Bakr Ash-Shatri'],
   ['Hani_Rifai_192kbps', 'Hani Ar-Rifai'],
   ['Abdullah_Basfar_192kbps', 'Abdullah Basfar'],
@@ -823,27 +825,85 @@ const RECITERS = [
   ['Ayman_Sowaid_64kbps', 'Ayman Suwaid'],
   ['Ibrahim_Akhdar_32kbps', 'Ibrahim Al-Akhdar'],
 ];
+// these two are recorded surah by surah: the surah file is played between the start and end time of each ayah
+const TIMED = {
+  'bandar-baleela': { read: 217 },
+  'waleed-shamsan': { read: 10910, only: [1,8,17,19,20,24,25,26,29,30,31,32,33,35,36,37,41,42,43,44,45,47,48,49,50,51,52,53,54,55,56,57,58,59,60,62,63,64,65,66,67,68,70,75,76,81,82,85,86,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114] },
+};
 if (!RECITERS.some(r => r[0] === S.reciter)) S.reciter = RECITERS[0][0];
 const pad3 = n => String(n).padStart(3, '0');
-const srcFor = g => `https://everyayah.com/data/${S.reciter}/${pad3(surahOf(g))}${pad3(ayahNo(g))}.mp3`;
+const srcFor = g => TIMED[S.reciter] ? `https://cdn.mp3quran.net/audio/${S.reciter}/r1/${pad3(surahOf(g))}.mp3` : `https://everyayah.com/data/${S.reciter}/${pad3(surahOf(g))}${pad3(ayahNo(g))}.mp3`;
+const timesUrl = s => `https://mp3quran.net/api/v3/ayat_timing?surah=${s}&read=${TIMED[S.reciter].read}`;
+const recorded = g => { const r = TIMED[S.reciter]; return !r || !r.only || r.only.includes(surahOf(g)); };
+const TIMES = {};
+function loadTimes(s){
+  const u = timesUrl(s);
+  return TIMES[u] = TIMES[u] || fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); })
+    .then(a => { const m = {}; a.forEach(x => { m[x.ayah] = [x.start_time / 1000, x.end_time / 1000]; }); return m; })
+    .catch(e => { delete TIMES[u]; throw e; });
+}
+let seg = null, segT = 0, playId = 0, glide = false;
+async function playTimed(g, id){
+  const src = srcFor(g), s = surahOf(g), on = glide && seg; glide = false;
+  if (!on){                        // start at once, silently: phones only allow sound that starts with the tap
+    seg = null; audio.muted = true;
+    if (audio.getAttribute('src') !== src) audio.src = src;
+    setSpeed(); audio.play().catch(e => { if (id === playId && e.name !== 'AbortError') stop(); });
+  }
+  let at;
+  try {
+    at = (await loadTimes(s))[ayahNo(g)]; if (!at || !(at[1] > at[0])) throw 0;
+    if (audio.readyState < 1) await new Promise(ok => audio.addEventListener('loadedmetadata', ok, { once: true }));
+  } catch (e) {
+    if (id === playId){ stop(); alert('Could not load the ayah timings for this reciter. Check your internet connection or choose another reciter.'); }
+    return;
+  }
+  if (id !== playId) return;
+  if (!on){
+    audio.addEventListener('seeked', () => { if (id === playId) audio.muted = false; }, { once: true });
+    audio.currentTime = at[0];
+  }
+  seg = at; segWatch();
+}
+function segWatch(){
+  clearTimeout(segT);
+  if (!seg || audio.paused || audio.seeking) return;
+  const left = (seg[1] - audio.currentTime) / (audio.playbackRate || 1);
+  if (left > .6) return;
+  if (left > .02){ segT = setTimeout(segWatch, left * 1000); return; }
+  const g = queue[qi], n = queue[qi + 1];
+  glide = !S.gap && n === g + 1 && surahOf(n) === surahOf(g);     // the next ayah follows in the same file: play on without a break
+  if (!glide) audio.pause();
+  audio.dispatchEvent(new Event('ended'));
+}
+['timeupdate', 'seeked', 'ratechange', 'playing'].forEach(ev => audio.addEventListener(ev, segWatch));
+const spanLen = () => seg ? seg[1] - seg[0] : audio.duration || 0;
 const clearPlaying = () => document.querySelectorAll('.playing,.now,.rd').forEach(e => e.classList.remove('playing', 'now', 'rd'));
 function play(ayahs){
   queue = []; ayahs.forEach(g => { for (let i = 0; i < S.repeat; i++) queue.push(g); });
   qi = 0; playCurrent();
 }
 function playCurrent(){
-  clearPlaying();
+  clearPlaying(); clearTimeout(segT);
+  const id = ++playId;
+  if (queue.length && !queue.some(recorded)){
+    const g = queue[0], name = RECITERS.find(r => r[0] === S.reciter)[1].replace(/ \(.*/, '');
+    stop(); alert(`${name} has no recording of ${D.surahs[surahOf(g) - 1][0]} here. Please choose another reciter for this surah.`); return;
+  }
+  while (qi < queue.length && !recorded(queue[qi])) qi++;
   if (qi >= queue.length){
-    if (S.loop && queue.length){ qi = 0; }
+    if (S.loop && queue.length){ qi = queue.findIndex(recorded); }
     else if (S.cont && queue.length && queue[queue.length - 1] < TOTAL - 1){ playOn(queue[queue.length - 1]); return; }
-    else { queue = []; follow = null; return; }
+    else { queue = []; follow = null; seg = null; return; }
   }
   const g = queue[qi], card = $('a' + g);
   if (card){ card.classList.add('playing'); card.scrollIntoView({block:'nearest', behavior:'smooth'}); }
   else document.querySelectorAll(`.page .w[data-g="${g}"]`).forEach(w => w.classList.add('now'));
   setFollow(g);
+  if (TIMED[S.reciter]){ playTimed(g, id); return; }
+  seg = null; glide = false; audio.muted = false;
   audio.src = srcFor(g); setSpeed();
-  audio.play().catch(() => { stop(); });
+  audio.play().catch(() => { if (id === playId) stop(); });
 }
 // continuous play: open the next page (or the next range of ayahs) and carry on after the ayah just heard
 function playOn(last){
@@ -875,8 +935,8 @@ function setFollow(g){
 }
 audio.addEventListener('timeupdate', () => {
   const f = follow;
-  if (!f || !queue.length || !(audio.duration > 0)) return;
-  const x = Math.min(.999, audio.currentTime / audio.duration) * f.tot;
+  if (!f || !queue.length || !(audio.duration > 0) || (TIMED[S.reciter] && !seg)) return;
+  const x = Math.max(0, Math.min(.999, (audio.currentTime - (seg ? seg[0] : 0)) / spanLen())) * f.tot;
   let k = 0; while (k < f.els.length - 1 && f.cum[k] <= x) k++;
   if (k === f.k) return;
   if (f.k >= 0) f.els[f.k].classList.remove('rd');
@@ -887,9 +947,9 @@ audio.addEventListener('timeupdate', () => {
   if (Date.now() > holdScroll && (r.top < top || r.bottom > innerHeight - 90)) e.scrollIntoView({block: 'center', behavior: 'smooth'});
 });
 let gapT = 0;
-function stop(){ clearTimeout(gapT); gapT = 0; queue = []; follow = null; audio.pause(); clearPlaying(); }
+function stop(){ playId++; clearTimeout(segT); seg = null; glide = false; audio.muted = false; clearTimeout(gapT); gapT = 0; queue = []; follow = null; audio.pause(); clearPlaying(); }
 audio.addEventListener('ended', () => {      // with "Pause to repeat" the reciter waits before the next ayah
-  const wait = (S.gap || 0) * (audio.duration || 0) / (S.speed || 1);
+  const wait = (S.gap || 0) * spanLen() / (S.speed || 1);
   if (wait > 0 && queue.length){ clearTimeout(gapT); gapT = setTimeout(() => { gapT = 0; if (queue.length){ qi++; playCurrent(); } }, wait * 1000); }
   else { qi++; playCurrent(); }
 });
