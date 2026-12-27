@@ -11,6 +11,13 @@
       b.setAttribute('aria-expanded', d.classList.toggle('open'));
     });
   });
+  var HIFZ = 'https://learn.rizwanzubair.net/hifz/', home = nav.querySelector('a');
+  if (home && location.pathname.indexOf('/hifz') !== 0) {      // Quran Hifz: beside Home in the menu, and beside the Menu button on a phone
+    ['rzhifz', 'rzhifz ph'].forEach(function (c, i) {
+      var a = document.createElement('a'); a.href = HIFZ; a.className = c; a.textContent = 'Quran Hifz';
+      if (i) bar.insertBefore(a, nav); else home.insertAdjacentElement('afterend', a);
+    });
+  }
   var m = document.createElement('button');
   m.type = 'button'; m.className = 'rzmenu'; m.setAttribute('aria-expanded', 'false'); m.innerHTML = '<i></i>Menu';
   bar.insertBefore(m, nav); bar.classList.add('js');
