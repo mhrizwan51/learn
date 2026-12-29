@@ -46,8 +46,9 @@ html,body{overflow-x:hidden;overflow-x:clip}
 #mini .stat{font-size:12px;color:var(--muted)}
 #mini .sp{flex:1}
 @media (min-width:760px){body.haslog #mini{right:330px}}
-@media (max-width:1240px){body.haslog #mini .lbl{display:none}body.haslog #mini .box{flex-wrap:nowrap}}
-@media (max-width:620px){#mini .stat,#mini .lbl{display:none}#mini .in{padding:4px 8px}#mini .box{gap:4px;padding:5px 6px;flex-wrap:wrap;justify-content:center}#mini button{padding:5px 9px}#mini .loc{font-size:12px}#mini .sp{display:none}}
+#mini .at{display:none}
+@media (max-width:1240px){body.haslog #mini .lbl{display:none}body.haslog #mini .at{display:inline}body.haslog #mini .box{flex-wrap:nowrap}}
+@media (max-width:620px){#mini .stat,#mini .lbl{display:none}#mini .at{display:inline}#mini .in{padding:4px 8px}#mini .box{gap:4px;padding:5px 6px;flex-wrap:wrap;justify-content:center}#mini button{padding:5px 9px}#mini .loc{font-size:12px}#mini .sp{display:none}}
 .controls{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 @media (max-width:700px){.controls{position:static}.ayah{scroll-margin-top:12px}}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -277,7 +278,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
   </details>
   <div id="ctlShade"></div>
 
-  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it; tap an <b>ayah number</b> for that ayah's options: reveal or hide it, recite or play from there, or that ayah alone. <b>Today's plan</b> lists your new lesson, the pages due for revision and the ayahs where you slipped. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
+  <p class="tip"><span class="lbl0">ⓘ How to use:</span> Go to any Surah, Juz or page number. <b>Mushaf page</b> shows the full page line by line as printed in the chosen mushaf; <b>Ayah by ayah</b> shows a range of ayahs. Tap a hidden word to reveal it; tap an <b>ayah number</b> for that ayah's options: reveal or hide it, recite or play from there, or that ayah alone. <b>Stop</b> keeps your place, so Play continues from the same ayah; press Stop again to go back to the start. <b>Today's plan</b> lists your new lesson, the pages due for revision and the ayahs where you slipped. <b>Recite &amp; check</b> listens as you recite and marks each word (words only — not harakat or tajweed). <kbd>Space</kbd> reveals the next word, <kbd>R</kbd> hides everything again, <kbd>←</kbd> <kbd>→</kbd> move to the next or previous page or set.</p>
 
   <div id="fixBar" class="fixbar" hidden></div>
   <div id="ayMenu" class="aymenu" hidden></div>
@@ -456,7 +457,7 @@ function render(){
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
   $('fadeWrap').style.display = $('shuffle').style.display = S.mode === 'fade' ? '' : 'none';
   $('next').style.display = $('rehide').style.display = S.mode === 'read' ? 'none' : '';
-  $('playAll').textContent = pageView ? '▶ Play page' : '▶ Play range';
+  playLabel();
 
   if (S.tr){
     const r = pageView ? m.pg[S.page] : S;
@@ -879,9 +880,20 @@ function segWatch(){
 ['timeupdate', 'seeked', 'ratechange', 'playing'].forEach(ev => audio.addEventListener(ev, segWatch));
 const spanLen = () => seg ? seg[1] - seg[0] : audio.duration || 0;
 const clearPlaying = () => document.querySelectorAll('.playing,.now,.rd').forEach(e => e.classList.remove('playing', 'now', 'rd'));
-function play(ayahs){
+let resume = null;                 // the ayah where the audio was stopped: Play carries on from it
+const playRange = () => S.view === 'page' ? mushaf().pg[S.page] : S;
+const resumeAt = () => { const r = playRange(); return resume !== null && resume >= r.from && resume <= r.to ? resume : null; };
+function playLabel(){
+  const g = queue.length ? null : resumeAt(), t = g === null ? 'Play' : 'Continue ' + ref(g);
+  $('playAll').textContent = '▶ ' + (g === null ? (S.view === 'page' ? 'Play page' : 'Play range') : t);
+  $('miniPlay').innerHTML = `▶<span class="lbl"> ${t}</span>` + (g === null ? '' : `<span class="at"> ${ayahNo(g)}</span>`);
+  $('mini').classList.toggle('resume', g !== null);
+  $('miniPlay').title = t; $('miniPlay').setAttribute('aria-label', t);
+  $('stop').title = document.querySelector('#mini [data-to="stop"]').title = g === null ? 'Stop audio' : 'Go back to the start';
+}
+function play(ayahs, at){          // at: begin at this ayah of the list
   queue = []; ayahs.forEach(g => { for (let i = 0; i < S.repeat; i++) queue.push(g); });
-  qi = 0; playCurrent();
+  qi = Math.max(0, queue.indexOf(at)); resume = null; playCurrent(); playLabel();
 }
 function playCurrent(){
   clearPlaying(); clearTimeout(segT);
@@ -894,7 +906,7 @@ function playCurrent(){
   if (qi >= queue.length){
     if (S.loop && queue.length){ qi = queue.findIndex(recorded); }
     else if (S.cont && queue.length && queue[queue.length - 1] < TOTAL - 1){ playOn(queue[queue.length - 1]); return; }
-    else { queue = []; follow = null; seg = null; return; }
+    else { if (queue[queue.length - 1] >= playRange().to) resume = null; queue = []; follow = null; seg = null; playLabel(); return; }
   }
   const g = queue[qi], card = $('a' + g);
   if (card){ card.classList.add('playing'); card.scrollIntoView({block:'nearest', behavior:'smooth'}); }
@@ -947,7 +959,7 @@ audio.addEventListener('timeupdate', () => {
   if (Date.now() > holdScroll && (r.top < top || r.bottom > innerHeight - 90)) e.scrollIntoView({block: 'center', behavior: 'smooth'});
 });
 let gapT = 0;
-function stop(){ playId++; clearTimeout(segT); seg = null; glide = false; audio.muted = false; clearTimeout(gapT); gapT = 0; queue = []; follow = null; audio.pause(); clearPlaying(); }
+function stop(){ if (qi < queue.length) resume = queue[qi]; playId++; clearTimeout(segT); seg = null; glide = false; audio.muted = false; clearTimeout(gapT); gapT = 0; queue = []; follow = null; audio.pause(); clearPlaying(); playLabel(); }
 audio.addEventListener('ended', () => {      // with "Pause to repeat" the reciter waits before the next ayah
   const wait = (S.gap || 0) * spanLen() / (S.speed || 1);
   if (wait > 0 && queue.length){ clearTimeout(gapT); gapT = setTimeout(() => { gapT = 0; if (queue.length){ qi++; playCurrent(); } }, wait * 1000); }
@@ -1336,11 +1348,11 @@ function startRecite(opts){         // opts.from: begin at this ayah; opts.only:
   $('showTr').onchange = e => { S.tr = e.target.value; render(); };
   $('reciter').onchange = e => { S.reciter = e.target.value; save(); if (queue.length) playCurrent(); };
   $('playAll').onclick = () => {
-    const r = S.view === 'page' ? mushaf().pg[S.page] : S, a = [];
+    const r = playRange(), a = [], at = queue.length ? queue[qi] : resumeAt();
     for (let g = r.from; g <= r.to; g++) a.push(g);
-    play(a);
+    play(a, at);
   };
-  $('stop').onclick = stop;
+  $('stop').onclick = () => { if (!queue.length) resume = null; stop(); };      // a second press goes back to the start
   document.querySelectorAll('#mini [data-to]').forEach(b => b.onclick = () => $(b.dataset.to).click());
   // phones: the page comes first, the quick bar stays at the bottom and the controls open as a sheet
   const PHONE = !window.hifzPost && innerWidth < 700;
