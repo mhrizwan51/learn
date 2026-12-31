@@ -1780,10 +1780,10 @@ ${W({rows:TWILL('2,2',8,8),title:'2/2 twill (balanced)',size:20,colors:[IND,'#f1
 ${W({rows:TWILL('3,1',8,8),title:'3/1 twill (drill)',size:20,colors:[IND,'#f1f5f9']})}
 </div>
 <div class="note">A warp-faced twill (2/1, 3/1) shows mostly warp on the face; turn the cloth over and you see the weft-faced 1/2 or 1/3. Balanced twills (2/2) look the same on both sides. Twills interlace less often than plain weave and can be set denser (see cover factor divisors in Weaving Calculations 12).</div></div>
-<div class="card"><h2>Irregular and steep twills</h2>${FIG('twill-angle','The twill line stands at 45° when ends and picks per inch are equal and the step is one; a larger step or a denser warp makes it steeper.')}
+<div class="card"><h2>Irregular and steep twills</h2>${FIG('twill-angle','The twill line stands at 45° when ends and picks per inch are equal and the step is one; starting each end two picks higher than the last, or using a denser warp, makes it steeper.')}
 <div class="grid3">
 ${W({rows:TWILL('2,1,1,2',6,6),title:'Irregular twill 2/1/1/2',size:20,colors:[IND,'#f1f5f9'],caption:'Several up/down groups of different sizes still shift one end per pick.'})}
-${W({rows:TWILL('3,1,2,2',8,8,2),title:'Steep twill (63°) — cavalry twill',size:20,colors:[IND,'#f1f5f9'],caption:'The lifting order advances two ends per pick, so the diagonal rises at 63°; a pronounced double ridge is typical of cavalry twill.'})}
+${W({rows:gen(8,8,(e,p)=>[1,1,1,0,1,1,0,0][mod(p-2*e,8)]),title:'Steep twill (63°) — cavalry twill',size:20,colors:[IND,'#f1f5f9'],caption:'Each end repeats the same order two picks higher than the end beside it, so the diagonal rises at 63°; a pronounced double ridge is typical of cavalry twill.'})}
 ${W({rows:TWILL('2,2',8,8,1,-1),title:'2/2 twill, S direction',size:20,colors:[IND,'#f1f5f9'],caption:'Shifting to the left gives an S twill; Z and S twills alternate in herringbones (Lecture 7).'})}
 </div></div>
 <div class="card"><h2>Pointed twill</h2>${FIG('draft-peg-plan','The draft 1-2-3-4-3-2 shows why a 6-end pointed twill needs only 4 healds: ends 5 and 6 simply repeat the movements of ends 3 and 2.')}${FIG('twill-derivatives','Turn the draft back on itself and the twill line turns with it, forming warp-way points; herringbone and broken twills play the same trick in other directions.')}
