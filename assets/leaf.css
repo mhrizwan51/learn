@@ -65,6 +65,7 @@ html.lm body{background:#efe9dc}
 .lm .pill-btn{border:0;background:none;color:#22252b;padding:8px 14px}.lm .pill-btn.active{background:#0C2D55;color:#fff}
 .lm .section-label{margin-top:1.4rem}.lm .lectures-grid{gap:34px 26px}
 .lm .lec-card{border:0;background:none;box-shadow:none;border-radius:3px;transition:none;opacity:1!important}.lm .lec-card:hover{transform:none;box-shadow:none}
+.lm .watch-toggle{transition:transform .2s,background .2s,color .2s}
 .lm .lec-card.watched .leafpage{background:#f3f0e8}.lm .lec-card.watched .lec-thumb{filter:saturate(.35) opacity(.7)}
 .lm .lec-thumb{height:auto;aspect-ratio:1.64;background-size:112.5%;transition:background-size 1.4s var(--lease)}.lm .lec-card:hover .lec-thumb{background-size:118%}
 }
