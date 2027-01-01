@@ -55,7 +55,7 @@
   var q = false; function tick() { if (!q) { q = true; requestAnimationFrame(function () { q = false; frame(); }); } }
   addEventListener('scroll', tick, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure);
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(measure);
-  if (main && window.applyFilters) { var f0 = window.applyFilters; window.applyFilters = function () { leaves.forEach(unroll); f0(); measure(); }; }
+  if (main && window.applyFilters) { var f0 = window.applyFilters; window.applyFilters = function () { leaves.forEach(unroll); f0(); if (innerWidth > 700) { var y = bar.parentNode.getBoundingClientRect().top + scrollY + 20; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); } measure(); }; }
   leaves.forEach(function (a) { a.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches(':focus-visible') && a.getBoundingClientRect().top < L) scrollBy({ top: a.getBoundingClientRect().top - L - 20, behavior: 'instant' }); }); });
   if (!calm) addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') hall.querySelector('.mid').setAttribute('transform', 'translate(' + (-(e.clientX / innerWidth - .5) * 14).toFixed(1) + ' 0)'); });
   measure();
