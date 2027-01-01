@@ -26,7 +26,7 @@
   });
   function enter(els) { if (!calm) els.forEach(function (a, i) { a.animate([{ opacity: 0, transform: 'translateY(50px) rotateX(-20deg)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: i * 45, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }); }); }
 
-  var N = 12, STEP = 22;
+  var N = 20, STEP = 36;
   function unroll(a) { if (a._c) { a._c.remove(); a._c = null; a.classList.remove('rolling'); } }
   function fog(x) { return Math.min(1, Math.max(0, (x - 6) / 84)).toFixed(3); }
   function roll(a, top, L) {
@@ -45,7 +45,7 @@
     var y = Math.min(scrollY, 4000);
     if (!calm) { hall.querySelector('.far').setAttribute('transform', 'translate(0 ' + (-y * .006).toFixed(1) + ')'); hall.querySelector('.near').setAttribute('transform', 'translate(0 ' + (-y * .022).toFixed(1) + ')'); }
     if (calm || !bar || !leaves.length || (main && innerWidth < 701)) return;
-    var b = bar.getBoundingClientRect(), stuck = b.top <= 1; L = b.bottom + rad + 6;
+    var b = bar.getBoundingClientRect(), stuck = b.top <= 1; L = b.bottom + rad;
     var rects = leaves.map(function (a) { return a._h ? a.getBoundingClientRect() : null; });
     grids.forEach(function (g) { var r = g.getBoundingClientRect(); g._o = '50% ' + (L + 120 - r.top).toFixed(0) + 'px'; });
     grids.forEach(function (g) { g.style.perspective = '1100px'; g.style.perspectiveOrigin = g._o; });

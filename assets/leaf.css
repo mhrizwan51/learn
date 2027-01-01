@@ -29,13 +29,13 @@ html.lf body{background:#efe9dc}
 .leaves li{position:relative;transform-style:preserve-3d}
 a.leaf{display:block;color:var(--ink);text-decoration:none}
 .lv1{--c:#0C2D55}.lv2{--c:#0B5563}.lv3{--c:#7a2a2a}.lv4{--c:#54397a}
-.lfart{display:block;position:relative;aspect-ratio:1.64;overflow:hidden;background:#fff}
-.lfart img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.125);transition:transform 1.4s var(--lease)}
+.lfart{display:block;position:relative;aspect-ratio:1.65;overflow:hidden;background:#fff}
+.lfart img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.115);transition:transform 1.4s var(--lease)}
 .lfart b,.lfart i{position:absolute;bottom:0;color:#fff;font:500 12.5px/1 var(--latin,Inter,sans-serif);padding:7px 9px;background:var(--c)}.lfart b{left:0}.lfart i{right:0;background:rgba(15,18,24,.84)}
 .lfcap{display:block;padding:12px 14px 13px;min-height:106px;border-top:3px solid var(--c);font-size:15px;line-height:1.35;font-weight:500}
 .lfcap .tp{display:block;font-family:var(--urdu-font);font-weight:400;font-size:16.5px;line-height:2;color:#66625a;text-align:left;margin-top:2px}
 .lfcap small{display:block;font-size:12.5px;font-weight:400;color:#66625a;margin-top:3px}
-@media(hover:hover){a.leaf:hover .lfart img{transform:scale(1.175)}}
+@media(hover:hover){a.leaf:hover .lfart img{transform:scale(1.125)}}
 /* a lesson page */
 .ls main.wrap{max-width:900px;padding:1.4rem 1.3rem 3rem}
 .ls h1{font-size:clamp(28px,4.8vw,50px);font-weight:600;letter-spacing:-.03em;line-height:1.12;margin:.3rem 0 .2rem;text-wrap:balance}
@@ -67,7 +67,7 @@ html.lm body{background:#efe9dc}
 .lm .lec-card{border:0;background:none;box-shadow:none;border-radius:3px;transition:none;opacity:1!important}.lm .lec-card:hover{transform:none;box-shadow:none}
 .lm .watch-toggle{transition:transform .2s,background .2s,color .2s}
 .lm .lec-card.watched .leafpage{background:#f3f0e8}.lm .lec-card.watched .lec-thumb{filter:saturate(.35) opacity(.7)}
-.lm .lec-thumb{height:auto;aspect-ratio:1.64;background-size:112.5%;transition:background-size 1.4s var(--lease)}.lm .lec-card:hover .lec-thumb{background-size:118%}
+.lm .lec-thumb{height:auto;aspect-ratio:1.65;background-size:111.5%;transition:background-size 1.4s var(--lease)}.lm .lec-card:hover .lec-thumb{background-size:112.5%}
 }
 @media(max-width:700px){.lm .leafpage{flex-direction:row;align-items:stretch;box-shadow:0 10px 20px -16px rgba(60,45,15,.5);border-radius:2.4vw}.lm .lec-card{border:0;background:none}.lm .hero{padding:5vw 4vw 0}}
 @media(max-width:860px){.leaves{grid-template-columns:1fr 1fr;gap:24px 16px}}
